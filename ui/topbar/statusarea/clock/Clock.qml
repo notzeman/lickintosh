@@ -10,7 +10,7 @@ Row {
     Text {
         id: dateText
         color: clockRoot.color
-        font.pixelSize: 13
+        font.pixelSize: 12
         font.bold: true
         renderType: Text.NativeRendering
         visible: ShellConfig.options.topbar.clockTextVisible && text.length > 0
@@ -19,7 +19,7 @@ Row {
     Text {
         id: timeText
         color: clockRoot.color
-        font.pixelSize: 13
+        font.pixelSize: 12
         font.bold: true
         renderType: Text.NativeRendering
     }

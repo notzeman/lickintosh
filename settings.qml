@@ -62,7 +62,6 @@ FloatingWindow {
                 { name: "Apparence",                 icon: "settings/appearance.svg",    component: "AppearancePage", implemented: true },
                 { name: "IA",                         icon: "ai.svg",                     component: "AiSettingsPage", implemented: true },
                 { name: "Control Center",             icon: "control-center.svg",         component: "ControlCenterPage", implemented: true },
-                { name: "Bureau et Dock",             icon: "settings/dock.svg",          component: "DockPage", implemented: true },
                 { name: "Top Bar",                    icon: "settings/menu bar.svg",      component: "TopBarPage", implemented: true },
                 { name: "Moniteurs",                  icon: "settings/display.svg",       component: "MonitorsPage", implemented: true },
                 { name: "Spotlight",                  icon: "settings/spotlight.svg",     component: "SpotlightPage", implemented: true },
@@ -538,7 +537,6 @@ FloatingWindow {
                                 case "BluetoothPage": return _btComp
                                 case "BatteryPage":   return _battComp
                                 case "TopBarPage":    return _topbarComp
-                                case "DockPage":      return _dockComp
                                 case "GeneralPage":   return _generalComp
                                 case "AiSettingsPage": return _aiComp
                                 case "ControlCenterPage": return _ccPageComp
@@ -562,7 +560,6 @@ FloatingWindow {
     Component { id: _btComp;     BluetoothPage {} }
     Component { id: _battComp;   BatteryPage {} }
     Component { id: _topbarComp; TopBarPage {} }
-    Component { id: _dockComp;   DockPage {} }
     Component { id: _generalComp; GeneralPage {} }
     Component { id: _aiComp; AiSettingsPage {} }
     Component { id: _ccPageComp; ControlCenterPage {} }

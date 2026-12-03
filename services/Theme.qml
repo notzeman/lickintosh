@@ -103,7 +103,6 @@ Singleton {
 
     readonly property var glassElements: [
         { id: "*",           name: "Tous" },
-        { id: "dock",        name: "Dock" },
         { id: "spotlight",   name: "Spotlight" },
         { id: "cc",          name: "Centre de contrôle" },
         { id: "notifcenter", name: "Notifications" },
@@ -125,7 +124,7 @@ Singleton {
         return 0
     }
 
-    readonly property var elementDefaults: ({ dock: { blurRadius: 0 } })
+    readonly property var elementDefaults: ({})
 
     function glassValue(element, key) {
         var all = ShellConfig.options.appearance.glassElements
@@ -401,7 +400,7 @@ Singleton {
         return "{ " + parts.join(", ") + " }"
     }
 
-    readonly property var blurLayerNamespaces: ["dock", "globalmenu", "applemenu", "notifcenter", "notifpopup", "ai", "spotlight", "cc", "statusmenu", "about", "power", "reload-popup", "osd", "btbattery", "batteryosd", "switcher"]
+    readonly property var blurLayerNamespaces: ["globalmenu", "applemenu", "notifcenter", "notifpopup", "ai", "spotlight", "cc", "statusmenu", "about", "power", "reload-popup", "osd", "btbattery", "batteryosd", "switcher"]
 
     function layerIgnoreEffective() {
         var lowest = root.glassValue("*", "surfaceAlpha")

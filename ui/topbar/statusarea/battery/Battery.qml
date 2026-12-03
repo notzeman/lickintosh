@@ -31,8 +31,8 @@ RowLayout {
 
     Item {
         id: _batBtn
-        width:  16
-        height: 16
+        width:  14
+        height: 14
         Layout.alignment: Qt.AlignVCenter
         visible: ShellConfig.options.topbar.batteryIconVisible
 
@@ -55,7 +55,7 @@ RowLayout {
         text:           Math.round(root.batPercentage * 100) + "%"
         color:          "#FFFFFF"
         font.family:    "SF Pro Text"
-        font.pixelSize: 13
+        font.pixelSize: 12
         renderType:     Text.NativeRendering
         Layout.alignment: Qt.AlignVCenter
         visible: ShellConfig.options.topbar.batteryTextVisible

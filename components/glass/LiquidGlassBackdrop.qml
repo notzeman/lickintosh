@@ -26,10 +26,10 @@ Item {
     property int captureInterval: 400
 
     property real blurRadius: Theme.glassValue(root.element, "blurRadius")
-    property real blurDownscale: 0.5
+    property real blurDownscale: 0.25
     property real aa: GlassTracker.backdropScale
 
-    readonly property Item blurSource: blurFinal
+    readonly property Item blurSource: root.blurOn ? blurFinal : fb
     readonly property bool captureSettled: warm && (!captureWindows || (windowsLoader.item !== null && windowsLoader.item.latched))
     readonly property string shaderDir: Quickshell.shellDir + "/assets/shaders/liquidglass/"
 
@@ -129,44 +129,108 @@ Item {
         }
     }
 
+    // ---- GPU blur pipeline ---------------------------------------------
+    // 1. fb: the scene (wallpaper + desktop + captured windows) rendered at
+    //    `aa` of screen size, with mipmaps so the next step can downsample
+    //    cleanly in one fetch.
+    // 2. Two separable 13-tap Gaussian iterations (H,V,H,V) run on a tiny
+    //    texture (blurDownscale of fb, i.e. 1/8 of the screen by default).
+    //    Blurring at low resolution is what makes a wide blur cheap: ~1.5% of
+    //    the fragments of a full-res pass, and the result is upsampled for
+    //    free by the glass shader's bilinear sampling.
+    // 3. Surfaces whose blurRadius is 0 (the dock) sample fb directly and the
+    //    blur stage is not rendered at all.
+    property bool lowPower: false
+    readonly property bool blurOn: root.blurRadius > 0
+    readonly property size blurTexSize: Qt.size(Math.max(16, Math.round(fb.textureSize.width * root.blurDownscale)),
+                                                Math.max(16, Math.round(fb.textureSize.height * root.blurDownscale)))
+
     ShaderEffectSource {
         id: fb
         visible: false
         live: root.ready
         sourceItem: scene
         hideSource: true
+        mipmap: root.blurOn
+        smooth: true
         textureSize: Qt.size(root.screenSize.width * root.aa, root.screenSize.height * root.aa)
     }
 
     ShaderEffect {
-        id: blurH
+        id: blurH1
         visible: false
-        width: root.screenSize.width * root.aa * root.blurDownscale
-        height: root.screenSize.height * root.aa * root.blurDownscale
+        width: root.blurTexSize.width
+        height: root.blurTexSize.height
         property variant u_in: fb
         property vector2d u_direction: Qt.vector2d(1.0, 0.0)
-        property vector2d u_resolution: Qt.vector2d(fb.textureSize.width, fb.textureSize.height)
+        property vector2d u_resolution: Qt.vector2d(root.blurTexSize.width, root.blurTexSize.height)
         property real u_radius: root.blurRadius
         vertexShader: Qt.resolvedUrl(root.shaderDir + "LiquidGlassBlur.vert.qsb")
         fragmentShader: Qt.resolvedUrl(root.shaderDir + "LiquidGlassBlur.frag.qsb")
     }
 
     ShaderEffectSource {
-        id: blurIntermediate
+        id: blurT1
         visible: false
-        sourceItem: blurH
-        textureSize: Qt.size(blurH.width, blurH.height)
+        live: root.blurOn && root.ready
+        smooth: true
+        sourceItem: blurH1
+        textureSize: root.blurTexSize
     }
 
     ShaderEffect {
-        id: blurV
+        id: blurV1
         visible: false
-        width: blurH.width
-        height: blurH.height
-        property variant u_in: blurIntermediate
+        width: root.blurTexSize.width
+        height: root.blurTexSize.height
+        property variant u_in: blurT1
         property vector2d u_direction: Qt.vector2d(0.0, 1.0)
-        property vector2d u_resolution: Qt.vector2d(fb.textureSize.width, fb.textureSize.height)
+        property vector2d u_resolution: Qt.vector2d(root.blurTexSize.width, root.blurTexSize.height)
         property real u_radius: root.blurRadius
+        vertexShader: Qt.resolvedUrl(root.shaderDir + "LiquidGlassBlur.vert.qsb")
+        fragmentShader: Qt.resolvedUrl(root.shaderDir + "LiquidGlassBlur.frag.qsb")
+    }
+
+    ShaderEffectSource {
+        id: blurT2
+        visible: false
+        live: root.blurOn && root.ready
+        smooth: true
+        sourceItem: blurV1
+        textureSize: root.blurTexSize
+    }
+
+    ShaderEffect {
+        id: blurH2
+        visible: false
+        width: root.blurTexSize.width
+        height: root.blurTexSize.height
+        property variant u_in: blurT2
+        property vector2d u_direction: Qt.vector2d(1.0, 0.0)
+        property vector2d u_resolution: Qt.vector2d(root.blurTexSize.width, root.blurTexSize.height)
+        property real u_radius: root.blurRadius * 0.6
+        vertexShader: Qt.resolvedUrl(root.shaderDir + "LiquidGlassBlur.vert.qsb")
+        fragmentShader: Qt.resolvedUrl(root.shaderDir + "LiquidGlassBlur.frag.qsb")
+    }
+
+    ShaderEffectSource {
+        id: blurT3
+        visible: false
+        live: root.blurOn && root.ready
+        smooth: true
+        sourceItem: blurH2
+        textureSize: root.blurTexSize
+    }
+
+    ShaderEffect {
+        id: blurV2
+        visible: false
+        width: root.blurTexSize.width
+        height: root.blurTexSize.height
+        property variant u_in: blurT3
+        property vector2d u_direction: Qt.vector2d(0.0, 1.0)
+        property vector2d u_resolution: Qt.vector2d(root.blurTexSize.width, root.blurTexSize.height)
+        property real u_radius: root.blurRadius * 0.6
         vertexShader: Qt.resolvedUrl(root.shaderDir + "LiquidGlassBlur.vert.qsb")
         fragmentShader: Qt.resolvedUrl(root.shaderDir + "LiquidGlassBlur.frag.qsb")
     }
@@ -174,7 +238,9 @@ Item {
     ShaderEffectSource {
         id: blurFinal
         visible: false
-        sourceItem: blurV
-        textureSize: Qt.size(blurV.width, blurV.height)
+        live: root.blurOn && root.ready
+        smooth: true
+        sourceItem: blurV2
+        textureSize: root.blurTexSize
     }
 }

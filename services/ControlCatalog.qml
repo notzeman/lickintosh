@@ -10,14 +10,18 @@ Singleton {
 
     reloadableId: "controlCatalog"
 
+    // Tiles are laid out at their native size (the tile contents are designed
+    // for 65px) and the whole panel is scaled by uiScale, so nothing overflows.
     readonly property int box: 65
     readonly property int boxMargin: 10
+    readonly property real uiScale: 0.78
     readonly property int cell: root.box + root.boxMargin
     readonly property int gridW: 4
     readonly property int editExtraRows: 2
     readonly property int maxRows: 16
 
     property bool galleryOpen: false
+    property bool layoutEditing: false
     property var preview: null
     property var leaving: []
 
@@ -50,14 +54,34 @@ Singleton {
         { id: "alarmWidget",     title: I18n.tr("Alarm"),         icon: "notch/bell.svg",                  category: "utilities",    w: 1, h: 1, subtitle: "" },
         { id: "stopwatchWidget", title: I18n.tr("Stopwatch"),     icon: "notch/watch.svg",                 category: "utilities",    w: 1, h: 1, subtitle: "" },
         { id: "keepAwakeWidget", title: I18n.tr("Keep Awake"),    icon: "notch/coffee.svg",                category: "utilities",    w: 1, h: 1, subtitle: "" },
-        { id: "nightShiftWidget", title: I18n.tr("Night Shift"), icon: "notch/sunset.svg",                category: "display",      w: 1, h: 1, subtitle: "" }
+        { id: "nightShiftWidget", title: I18n.tr("Night Shift"), icon: "notch/sunset.svg",                category: "display",      w: 1, h: 1, subtitle: "" },
+        { id: "scaleWidget",      title: I18n.tr("Display Scale"), icon: "sun-small.svg",                category: "display",      w: 4, h: 1, subtitle: "", action: "scale" },
+        { id: "aiWidget",         title: I18n.tr("Ask AI"),         icon: "ai.svg",                      category: "utilities",    w: 1, h: 1, subtitle: "", action: "ai" },
+        { id: "textifyWidget",    title: I18n.tr("Text Grab"),      icon: "notch/file-text.svg",         category: "utilities",    w: 1, h: 1, subtitle: "", action: "textify" },
+        { id: "jamesdspWidget",   title: I18n.tr("JamesDSP"),       icon: "volume/audio-volume-3.svg",   category: "media",        w: 1, h: 1, subtitle: "", action: "jamesdsp" },
+        { id: "batteryWidget",    title: I18n.tr("Battery"),        icon: "notch/battery.svg",           category: "utilities",    w: 2, h: 1, subtitle: "", action: "battery" },
+        { id: "notificationsWidget", title: I18n.tr("Notifications"), icon: "notch/bell.svg",            category: "utilities",    w: 1, h: 1, subtitle: "", action: "notifications" },
+        { id: "netspeedWidget",   title: I18n.tr("Network Speed"),  icon: "settings/network.svg",        category: "connectivity", w: 2, h: 1, subtitle: "", action: "netspeed" }
     ]
+
+    readonly property var actionTypes: [
+        "aiWidget", "textifyWidget", "jamesdspWidget", "notificationsWidget"
+    ]
+
+    function actionInstances() {
+        var out = []
+        for (var i = 0; i < root.items.length; i++) {
+            if (root.actionTypes.indexOf(root.items[i].type) !== -1)
+                out.push({ uid: root.items[i].uid, type: root.items[i].type })
+        }
+        return out
+    }
 
     readonly property var built: root.build(root.savedPositions(), "")
     readonly property var packedLayout: root.built.layout
     readonly property var occupied: root.built.occupied
     readonly property int lastRow: root.built.lastRow
-    readonly property int shownRows: root.lastRow + 1 + (root.galleryOpen ? root.editExtraRows : 0)
+    readonly property int shownRows: root.lastRow + 1 + ((root.galleryOpen || root.layoutEditing) ? root.editExtraRows : 0)
 
     Timer {
         id: leaveTimer

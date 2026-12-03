@@ -116,6 +116,44 @@ Item {
             color:  "#20ffffff"
         }
 
+        Item {
+            Layout.fillWidth: true
+            Layout.leftMargin: 20
+            Layout.rightMargin: 20
+            height: NetworkManager.ethernetConnected ? 56 : 0
+            visible: height > 0
+
+            Row {
+                anchors.fill: parent
+                anchors.topMargin: 8
+                spacing: 12
+
+                CFVI {
+                    anchors.verticalCenter: parent.verticalCenter
+                    icon: "wifi/ethernet.svg"
+                    size: 20
+                }
+
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
+
+                    CFText {
+                        text: I18n.tr("Ethernet")
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                    }
+                    CFText {
+                        text: NetworkManager._ethernetInterface.length > 0
+                            ? I18n.tr("Connected via USB tethering") + " · " + NetworkManager._ethernetInterface
+                            : I18n.tr("Connected via USB tethering")
+                        font.pixelSize: 11
+                        gray: true
+                    }
+                }
+            }
+        }
+
         ScrollView {
             id: _scrollArea
             Layout.fillWidth: true

@@ -48,6 +48,32 @@ Item {
         }
     }
 
+    Row {
+        id: idleNet
+        anchors.centerIn: parent
+        spacing: 8
+        visible: !root.hasKind
+
+        Text {
+            textFormat: Text.PlainText
+            text: "↓ " + (root.peek ? NetSpeedState.down : NetSpeedState.downShort)
+            color: "#FFFFFF"
+            font.pixelSize: 11
+            font.family: "SF Pro Text"
+            font.features: { "tnum": 1 }
+            renderType: Text.NativeRendering
+        }
+        Text {
+            textFormat: Text.PlainText
+            text: "↑ " + (root.peek ? NetSpeedState.up : NetSpeedState.upShort)
+            color: "#B3FFFFFF"
+            font.pixelSize: 11
+            font.family: "SF Pro Text"
+            font.features: { "tnum": 1 }
+            renderType: Text.NativeRendering
+        }
+    }
+
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: 10
@@ -109,9 +135,19 @@ Item {
             renderType: Text.NativeRendering
         }
 
-        Item {
+        Text {
             Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
             visible: !root.peek
+            horizontalAlignment: Text.AlignHCenter
+            textFormat: Text.PlainText
+            text: "↓" + NetSpeedState.downShort + " ↑" + NetSpeedState.upShort
+            color: "#E6FFFFFF"
+            font.pixelSize: 10
+            font.family: "SF Pro Text"
+            font.features: { "tnum": 1 }
+            elide: Text.ElideRight
+            renderType: Text.NativeRendering
         }
 
         Row {

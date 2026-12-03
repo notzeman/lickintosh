@@ -30,8 +30,8 @@ RowLayout {
 
     Item {
         id: _volBtn
-        width: 16
-        height: 16
+        width: 14
+        height: 14
         Layout.alignment: Qt.AlignVCenter
 
         VectorImage {
@@ -46,14 +46,5 @@ RowLayout {
             cursorShape: Qt.PointingHandCursor
             onClicked: root.toggleVolume(_volBtn.mapToItem(null, _volBtn.width / 2, 0).x)
         }
-    }
-
-    Text {
-        text: Math.round(root.volume * 100) + "%"
-        color: "#FFFFFF"
-        font.pixelSize: 13
-        renderType: Text.NativeRendering
-        visible: Pipewire.ready && !root.muted && root.volume > 0
-        Layout.alignment: Qt.AlignVCenter
     }
 }

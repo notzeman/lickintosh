@@ -8,6 +8,7 @@ import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 import Quickshell.Hyprland
 import qs.ui.topbar.statusarea.controlcenter.panels
 import qs.ui.topbar.statusarea.notifcenter
@@ -21,6 +22,8 @@ Scope {
 
     property bool opened: false
     signal closing()
+    signal requestAI()
+    signal requestNotifications()
     property bool wifiOpened: false
     property bool btOpened:   false
     property bool timerOpened: false
@@ -329,6 +332,19 @@ Scope {
     Process { id: _pNext; command: ["sh", "-c", "playerctl next       2>/dev/null"] }
 
     Process {
+        id: _textifyCmd
+        command: ["sh", "-c", "exec \"$HOME/.config/omarchy/plugins/jltrench.textify/bin/textify\" region --json"]
+    }
+
+    Process {
+        id: _jamesdspCmd
+        command: ["jamesdsp"]
+    }
+
+    readonly property string netDown: NetSpeedState.down
+    readonly property string netUp: NetSpeedState.up
+
+    Process {
         id: _pPosition
         command: ["sh", "-c", "playerctl position 2>/dev/null || echo 0"]
         stdout: StdioCollector { onStreamFinished: root.musicPosition = parseFloat(text.trim()) || 0 }
@@ -484,6 +500,7 @@ Scope {
             _ccLoaderActive = true
         } else {
             ControlCatalog.galleryOpen = false
+            ControlCatalog.layoutEditing = false
             _ccCloseTimer.restart()
         }
     }
@@ -491,6 +508,22 @@ Scope {
         id: _ccCloseTimer
         interval: root.animationDur
         onTriggered: root._ccLoaderActive = false
+    }
+
+    property var _afterCloseAction: null
+    Timer {
+        id: _afterCloseTimer
+        interval: Math.max(140, root.animationDur)
+        onTriggered: {
+            var action = root._afterCloseAction
+            root._afterCloseAction = null
+            if (action) action()
+        }
+    }
+    function closeThen(action) {
+        root._afterCloseAction = action
+        root.closing()
+        _afterCloseTimer.restart()
     }
 
     Loader {
@@ -539,7 +572,7 @@ Scope {
                             root.btOpened   = false
                             root.themeOpened = false
                             root.playerExpanded = false
-                        } else if (!ControlCatalog.galleryOpen) {
+                        } else if (!ControlCatalog.galleryOpen && !ControlCatalog.layoutEditing) {
                             root.closing()
                         }
                     }
@@ -567,7 +600,7 @@ Scope {
                     anchors.topMargin: 30
                     anchors.rightMargin: 10
                     transformOrigin: Item.TopRight
-                    scale: 0.95 + 0.05 * showProgress
+                    scale: ControlCatalog.uiScale * (0.95 + 0.05 * showProgress)
                     opacity: showProgress
 
                     property real showProgress: 0
@@ -594,7 +627,7 @@ Scope {
                             required property int index
                             readonly property int cx: slotCell.index % ControlCatalog.gridW
                             readonly property int cy: Math.floor(slotCell.index / ControlCatalog.gridW)
-                            readonly property bool shown: ControlCatalog.galleryOpen
+                            readonly property bool shown: (ControlCatalog.galleryOpen || ControlCatalog.layoutEditing)
                                                           && slotCell.cy < ControlCatalog.shownRows
                                                           && !ControlCatalog.occupied[ControlCatalog.key(slotCell.cx, slotCell.cy)]
                             x: ccContent.gridX(slotCell.cx)
@@ -680,21 +713,49 @@ Scope {
                         width: _editControlsLabel.implicitWidth + 28
                         height: 28
                         radius: 14
-                        color: "#40000000"
+                        color: ControlCatalog.layoutEditing ? "#55ffffff" : "#40000000"
                         border.width: 1
                         border.color: "#30ffffff"
-                        opacity: ControlCatalog.galleryOpen ? 0 : 1
-                        enabled: !ControlCatalog.galleryOpen
-                        Behavior on opacity {
-                            NumberAnimation { duration: ShellMotion.fade(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.effectsCurve }
-                        }
 
                         Text {
                             id: _editControlsLabel
                             anchors.centerIn: parent
-                            text: I18n.tr("Edit Controls…")
+                            text: ControlCatalog.layoutEditing ? I18n.tr("Done") : I18n.tr("Move widgets")
                             color: Theme.ink(parent, false)
                             font.pixelSize: 12
+                            font.weight: Font.Medium
+                            font.family: "SF Pro Text"
+                            renderType: Text.NativeRendering
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                ControlCatalog.galleryOpen = false
+                                ControlCatalog.layoutEditing = !ControlCatalog.layoutEditing
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        id: addPill
+                        y: editPill.y
+                        anchors.left: editPill.right
+                        anchors.leftMargin: 8
+                        width: 28
+                        height: 28
+                        radius: 14
+                        color: "#40000000"
+                        border.width: 1
+                        border.color: "#30ffffff"
+                        visible: !ControlCatalog.layoutEditing
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "+"
+                            color: Theme.ink(parent, false)
+                            font.pixelSize: 17
                             font.weight: Font.Medium
                             font.family: "SF Pro Text"
                             renderType: Text.NativeRendering
@@ -797,7 +858,7 @@ Scope {
                             NumberAnimation { duration: ShellMotion.spatial(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.spatialCurve }
                         }
 
-                        readonly property bool editing: ControlCatalog.galleryOpen && boxbutton.widgetId !== ""
+                        readonly property bool editing: (ControlCatalog.galleryOpen || ControlCatalog.layoutEditing) && boxbutton.widgetId !== ""
 
                         HoverHandler { id: tileHoverHandler }
                         Rectangle {
@@ -867,8 +928,8 @@ Scope {
                                 }
                                 onCentroidChanged: {
                                     if (!active) return
-                                    boxbutton.dragDX = centroid.scenePosition.x - centroid.scenePressPosition.x
-                                    boxbutton.dragDY = centroid.scenePosition.y - centroid.scenePressPosition.y
+                                    boxbutton.dragDX = (centroid.scenePosition.x - centroid.scenePressPosition.x) / ccContent.scale
+                                    boxbutton.dragDY = (centroid.scenePosition.y - centroid.scenePressPosition.y) / ccContent.scale
                                     var left = ccContent.gridX(boxbutton.xPos) + boxbutton.dragDX
                                     var top = ccContent.gridY(boxbutton.yPos) + boxbutton.dragDY
                                     var cx = left + boxbutton.width / 2
@@ -2629,6 +2690,191 @@ Scope {
                                     }
                                 }
                             }
+                    }
+
+                    Repeater {
+                        model: ScriptModel {
+                            values: ControlCatalog.instancesOfType("scaleWidget")
+                            objectProp: "uid"
+                        }
+                        delegate: BoxButton {
+                            required property var modelData
+                            id: scaleWidget
+                            widgetId: scaleWidget.modelData.uid
+                            xPos: root.packedX(scaleWidget.widgetId)
+                            yPos: root.packedY(scaleWidget.widgetId)
+                            width: root.box*4+root.boxMargin*3
+                            height: root.box
+                            radius: 24
+                            hoverFx: false
+                            hideCause: root.wifiOpened || root.wifiClosing || root.btOpened || root.btClosing || root.playerExpanded || root.playerClosing || root.themeOpened || root.themeClosing
+
+                            readonly property var mon: MonitorState.monitors.length > 0 ? MonitorState.monitors[0] : null
+
+                            CFSlider {
+                                autoHideHandle: true
+                                glassBackdrop: ccBackdrop
+                                anchors.fill: parent
+                                anchors.leftMargin: 42
+                                anchors.rightMargin: 46
+                                from: 0.75
+                                to: 2.0
+                                value: scaleWidget.mon ? (scaleWidget.mon.scale || 1) : 1
+                                onMoved: {
+                                    if (!scaleWidget.mon) return
+                                    MonitorState.applyAndPersist({
+                                        output: scaleWidget.mon.name,
+                                        mode: scaleWidget.mon.width + "x" + scaleWidget.mon.height + "@" + (scaleWidget.mon.refreshRate || 60).toFixed(2),
+                                        position: scaleWidget.mon.x + "x" + scaleWidget.mon.y,
+                                        scale: value
+                                    })
+                                }
+                            }
+                            CFVI {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                icon: "sun-small.svg"
+                                size: 14
+                            }
+                            CFText {
+                                anchors.right: parent.right
+                                anchors.rightMargin: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: (scaleWidget.mon ? (scaleWidget.mon.scale || 1) : 1).toFixed(2)
+                                font.pixelSize: 11
+                                color: "#fff"
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: ScriptModel {
+                            values: ControlCatalog.instancesOfType("batteryWidget")
+                            objectProp: "uid"
+                        }
+                        delegate: BoxButton {
+                            required property var modelData
+                            id: batteryWidget
+                            widgetId: batteryWidget.modelData.uid
+                            xPos: root.packedX(batteryWidget.widgetId)
+                            yPos: root.packedY(batteryWidget.widgetId)
+                            width: root.box*2+root.boxMargin
+                            height: root.box
+                            radius: 28
+                            hideCause: root.wifiOpened || root.wifiClosing || root.btOpened || root.btClosing || root.playerExpanded || root.playerClosing || root.themeOpened || root.themeClosing
+
+                            readonly property var dev: UPower.displayDevice
+                            readonly property int pct: (dev && dev.isPresent) ? Math.round(dev.percentage * 100) : -1
+
+                            CFVI {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                icon: "notch/battery.svg"
+                                size: 18
+                            }
+                            CFText {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 42
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: batteryWidget.pct >= 0 ? batteryWidget.pct + "%" : "AC"
+                                font.pixelSize: 14
+                                font.weight: Font.DemiBold
+                                color: "#fff"
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.closeThen(function() {
+                                        SettingsLauncher.open("BatteryPage")
+                                    })
+                                }
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: ScriptModel {
+                            values: ControlCatalog.instancesOfType("netspeedWidget")
+                            objectProp: "uid"
+                        }
+                        delegate: BoxButton {
+                            required property var modelData
+                            id: netspeedWidget
+                            widgetId: netspeedWidget.modelData.uid
+                            xPos: root.packedX(netspeedWidget.widgetId)
+                            yPos: root.packedY(netspeedWidget.widgetId)
+                            width: root.box*2+root.boxMargin
+                            height: root.box
+                            radius: 28
+                            hideCause: root.wifiOpened || root.wifiClosing || root.btOpened || root.btClosing || root.playerExpanded || root.playerClosing || root.themeOpened || root.themeClosing
+
+                            CFVI {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                icon: "settings/network.svg"
+                                size: 16
+                            }
+                            Column {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 36
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 1
+                                CFText {
+                                    text: "↓ " + root.netDown
+                                    font.pixelSize: 10
+                                    color: "#fff"
+                                }
+                                CFText {
+                                    text: "↑ " + root.netUp
+                                    font.pixelSize: 10
+                                    color: "#b8b8b8"
+                                }
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: ScriptModel {
+                            values: ControlCatalog.actionInstances()
+                            objectProp: "uid"
+                        }
+                        delegate: BoxButton {
+                            required property var modelData
+                            id: actionWidget
+                            widgetId: actionWidget.modelData.uid
+                            xPos: root.packedX(actionWidget.widgetId)
+                            yPos: root.packedY(actionWidget.widgetId)
+                            readonly property int spanW: actionWidget.info && actionWidget.info.w ? actionWidget.info.w : 1
+                            readonly property int spanH: actionWidget.info && actionWidget.info.h ? actionWidget.info.h : 1
+                            width: root.box*spanW + root.boxMargin*(spanW-1)
+                            height: root.box*spanH + root.boxMargin*(spanH-1)
+                            radius: 28
+                            hideCause: root.wifiOpened || root.wifiClosing || root.btOpened || root.btClosing || root.playerExpanded || root.playerClosing || root.themeOpened || root.themeClosing
+
+                            CFVI {
+                                anchors.centerIn: parent
+                                width: 20
+                                height: 20
+                                icon: actionWidget.info ? actionWidget.info.icon : "ai.svg"
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    var action = actionWidget.info ? actionWidget.info.action : ""
+                                    root.closeThen(function() {
+                                        if (action === "ai") root.requestAI()
+                                        else if (action === "notifications") root.requestNotifications()
+                                        else if (action === "textify") _textifyCmd.running = true
+                                        else if (action === "jamesdsp") _jamesdspCmd.running = true
+                                    })
+                                }
+                            }
+                        }
                     }
                 }
             }

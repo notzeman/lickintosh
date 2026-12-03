@@ -26,7 +26,6 @@ LiquidGlassBackdrop {
     readonly property bool glassReady: ready && captureSettled
 
     ready: !Theme.plainSurfaces
-    captureInterval: ShellConfig.options.glass.captureIntervalMs
     instantReveal: gateEnabled
 
     onGlassReadyChanged: {
@@ -63,7 +62,16 @@ LiquidGlassBackdrop {
     screenSize: scr ? Qt.size(scr.width, scr.height) : Qt.size(1, 1)
     monitorName: scr ? scr.name : ""
     windowPosition: computePosition()
-    captureWindows: ShellConfig.options.glass.captureWindows
+    // Live window capture is skipped in low-power mode: the glass then
+    // refracts/blurs the static wallpaper only (no screencopy, no polling).
+    captureWindows: ShellConfig.options.glass.captureWindows && !PowerSaver.lowPower
+    // Short-lived popups refresh what is behind them at ~20 fps so the glass
+    // follows moving content; the always-on top bar stays at the
+    // configured idle interval to keep the steady-state cost low.
+    readonly property bool persistentSurface: element === "notch"
+    captureInterval: PowerSaver.lowPower ? 1000
+                   : (persistentSurface ? ShellConfig.options.glass.captureIntervalMs : 50)
+    lowPower: PowerSaver.lowPower
     windowOpacity: ShellConfig.options.glass.windowOpacity
     windowOpacityByClass: ShellConfig.options.glass.windowOpacityByClass
 }

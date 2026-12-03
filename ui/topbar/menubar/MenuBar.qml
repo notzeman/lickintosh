@@ -9,6 +9,7 @@ RowLayout {
     spacing: 16
     signal appleClicked()
     property bool appleActive: false
+    property bool showGlobalMenu: true
 
     Image {
         id: appleBtn
@@ -35,10 +36,12 @@ RowLayout {
     }
 
     ActiveWindow {
+        visible: menuBarRoot.showGlobalMenu
         Layout.alignment: Qt.AlignVCenter
     }
 
     GlobalMenuBar {
+        visible: menuBarRoot.showGlobalMenu
         Layout.alignment: Qt.AlignVCenter
     }
 }

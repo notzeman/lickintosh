@@ -46,6 +46,18 @@ Scope {
         }
     }
 
+    // Ctrl+Super+Space (Hyprland: quickshell:wallpapers) -> Spotlight's
+    // wallpaper picker (">wall" mode).
+    GlobalShortcut {
+        name: "wallpapers"
+        description: "Open the wallpaper picker"
+        onPressed: {
+            LauncherState.pendingAction = "wallpapers"
+            if (!root.opened) root.openRequested()
+            else root.applyPending()
+        }
+    }
+
     readonly property color glassColor: Theme.pick("#c0f2f2f2", "#c01e1e1e")
     readonly property color textColor:  Theme.pick(Theme.textPrimary, "#dfdfdf")
 
@@ -619,6 +631,39 @@ Scope {
         })
     }
 
+    // Settings pages offered by the launcher (opened in the settings window).
+    readonly property var settingsPages: [
+        { title: "Wi-Fi",           page: "WifiPage",          icon: "wifi/wifi.svg",               keywords: ["network", "internet", "wifi"] },
+        { title: "Bluetooth",       page: "BluetoothPage",     icon: "bluetooth/bluetooth.svg",     keywords: ["bluetooth", "devices", "headphones"] },
+        { title: "Battery",         page: "BatteryPage",       icon: "settings/battery.svg",        keywords: ["battery", "power", "energy"] },
+        { title: "General",         page: "GeneralPage",       icon: "settings/general.svg",        keywords: ["general", "language", "system"] },
+        { title: "Appearance",      page: "AppearancePage",    icon: "settings/appearance.svg",     keywords: ["appearance", "theme", "dark", "light", "glass", "blur"] },
+        { title: "Displays",        page: "MonitorsPage",      icon: "settings/display.svg",        keywords: ["display", "monitor", "scale", "resolution", "screen"] },
+        { title: "Wallpaper",       page: "WallpaperPage",     icon: "settings/wallpaper.svg",      keywords: ["wallpaper", "background"] },
+        { title: "Control Center",  page: "ControlCenterPage", icon: "control-center.svg",          keywords: ["control", "center", "widgets"] },
+        { title: "Top Bar",         page: "TopBarPage",        icon: "settings/menu bar.svg",       keywords: ["top", "bar", "menu", "clock"] },
+        { title: "Launcher",        page: "SpotlightPage",     icon: "settings/spotlight.svg",      keywords: ["spotlight", "launcher", "search"] },
+        { title: "Lock Screen",     page: "LockScreenPage",    icon: "settings/lockscreen.svg",     keywords: ["lock", "screen", "password"] },
+        { title: "AI",              page: "AiSettingsPage",    icon: "ai.svg",                      keywords: ["ai", "assistant", "chat"] },
+        { title: "Account",         page: "AccountPage",       icon: "user.svg",                    keywords: ["account", "user", "avatar"] }
+    ]
+
+    function wrapSetting(s, section) {
+        return { name: s.title, description: "Settings", icon: s.icon, _section: section, isSetting: true,
+                 execute: function() { SettingsLauncher.open(s.page) } }
+    }
+
+    function matchSettings(q) {
+        var out = []
+        for (var i = 0; i < root.settingsPages.length; i++) {
+            var sp = root.settingsPages[i]
+            var hit = sp.title.toLowerCase().indexOf(q) !== -1
+            for (var k = 0; !hit && k < sp.keywords.length; k++) hit = sp.keywords[k].indexOf(q) === 0
+            if (hit) out.push(sp)
+        }
+        return out
+    }
+
     function wrapApp(entry, cat) {
         return { name: entry.name, icon: entry.icon, _category: cat, execute: function() { entry.execute() } }
     }
@@ -819,6 +864,8 @@ Scope {
     Loader {
         id: spotlightLoader
         active: root._spotlightLoaded
+        // first open: apply an action requested before the window existed
+        onLoaded: Qt.callLater(root.applyPending)
         sourceComponent: Component {
             PanelWindow {
                 id: win
@@ -850,7 +897,7 @@ Scope {
                 property var    fileAnswers:    []
                 property var    clipAnswers:    []
 
-                readonly property bool gridMode: (selectedAction === "applications" || selectedAction === "files") && searchField.text === ""
+                readonly property bool gridMode: selectedAction === "files" && searchField.text === ""
                 readonly property bool wallpaperMode: win.answers.length > 0 && win.answers[0].isWallpaper === true
 
                 onAnswersChanged: {
@@ -894,9 +941,16 @@ Scope {
                                 var ai = a.name.toLowerCase().indexOf(tl), bi = b.name.toLowerCase().indexOf(tl)
                                 return ai !== bi ? ai - bi : a.name.localeCompare(b.name)
                             })
-                            .slice(0, 5)
+                            .slice(0, 8)
                         : []
                     if (apps.length > 0) sections.push({ title: "Applications", items: apps })
+
+                    var setHits = root.matchSettings(tl)
+                    if (setHits.length > 0) {
+                        var setItems = []
+                        for (var si = 0; si < setHits.length && si < 4; si++) setItems.push(root.wrapSetting(setHits[si], "Settings"))
+                        sections.push({ title: "Settings", items: setItems })
+                    }
 
                     var filePaths = ShellConfig.options.spotlight.sources.files ? root.searchIndex(t, 6) : []
                     if (filePaths.length > 0) {
@@ -1045,6 +1099,8 @@ Scope {
                         return out
                     }
 
+                    if (t === "" && action === "") return win.homeItems
+
                     if (action === "search") {
                         if (t === "") return []
                         var flat = []
@@ -1099,6 +1155,21 @@ Scope {
                     if (a.cmd) return "Exécuter"
                     if (a.path) return "Ouvrir"
                     return ""
+                }
+
+                // Launcher home (empty query): all apps, then all settings.
+                property var homeItems: {
+                    var out = []
+                    if (ShellConfig.options.spotlight.sources.applications) {
+                        var apps = root.sortAppsByUsage(DesktopEntries.applications.values.filter(function(a) { return !a.noDisplay }))
+                        for (var i = 0; i < apps.length; i++) {
+                            var w = root.wrapApp(apps[i], "")
+                            w._section = "Applications"
+                            out.push(w)
+                        }
+                    }
+                    for (var j = 0; j < root.settingsPages.length; j++) out.push(root.wrapSetting(root.settingsPages[j], "Settings"))
+                    return out
                 }
 
                 property var appItems: {
@@ -1333,7 +1404,7 @@ Scope {
                                     anchors.right:          parent.right
                                     anchors.rightMargin:    8
                                     font.family:    "SF Pro Text"
-                                    font.pixelSize: 26
+                                    font.pixelSize: 18
                                     font.weight:    Font.Medium
                                     color:          root.textColor
                                     opacity:        0.5
@@ -1341,7 +1412,7 @@ Scope {
                                     visible:        searchField.text === ""
                                     elide:          Text.ElideRight
                                     text: {
-                                        if (win.hoveredAction === "" && win.selectedAction === "") return "Spotlight Search"
+                                        if (win.hoveredAction === "" && win.selectedAction === "") return "Search apps, settings, files…"
                                         var act = win.hoveredAction !== "" ? win.hoveredAction : win.selectedAction
                                         if (act === "applications") return "Applications"
                                         if (act === "files")        return "Fichiers"
@@ -1364,7 +1435,7 @@ Scope {
                                     color:   root.textColor
                                     opacity: 0.35
                                     font.family:    "SF Pro Text"
-                                    font.pixelSize: 26
+                                    font.pixelSize: 18
                                     font.weight:    Font.Medium
                                     renderType:     Text.NativeRendering
                                 }
@@ -1397,7 +1468,7 @@ Scope {
                                     anchors.leftMargin:  48
                                     anchors.rightMargin: 14
                                     font.family:         "SF Pro Text"
-                                    font.pixelSize:      26
+                                    font.pixelSize:      18
                                     font.weight:         Font.Medium
                                     color:               root.textColor
                                     renderType:          Text.NativeRendering
@@ -1484,7 +1555,7 @@ Scope {
                                     ? 320
                                     : win.gridMode
                                         ? 480
-                                        : (win.answers.length > 0 ? Math.min(400, results.implicitHeight + 20) : 0)
+                                        : (win.answers.length > 0 ? Math.min((win.selectedAction === "" && searchField.text === "") ? 480 : 400, results.implicitHeight + 20) : 0)
                                 Behavior on Layout.preferredHeight { NumberAnimation { duration: ShellMotion.spatial(0.8); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.spatialCurve } }
                                 clip: true
 
@@ -1511,8 +1582,8 @@ Scope {
                                     fontFamily:       "SF Pro Text"
                                     fontFamilyMedium: "SF Pro Text"
                                     currentIdx:       win.currentIdx
-                                    showWhenEmpty:    win.selectedAction === "clipboard"
-                                    sectioned:        win.selectedAction === "search"
+                                    showWhenEmpty:    win.selectedAction === "clipboard" || (win.selectedAction === "" && searchField.text === "")
+                                    sectioned:        win.selectedAction === "search" || (win.selectedAction === "" && searchField.text === "")
                                     onHoveredIdx:     function(idx) { win.currentIdx = idx }
                                     onItemClicked:    function(data) {
                                         if (data.isWallpaper) { root.setWallpaper(data.path, true) } else { root.recordAppUsage(data) }

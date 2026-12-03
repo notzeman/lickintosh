@@ -5,6 +5,7 @@ import QtQuick.Effects
 import Quickshell.Services.Notifications
 import Quickshell
 import qs.services
+import qs.components.glass
 import qs.ui.topbar.menubar
 import qs.ui.topbar.notch
 import qs.ui.topbar.statusarea
@@ -32,7 +33,7 @@ Rectangle {
     readonly property alias notchExpandedPanel: notchPill
 
     readonly property color themeBackground: "transparent"
-    readonly property int   themeHeight:     32
+    readonly property int   themeHeight:     24
     readonly property int   themeMargin:     20
 
     implicitHeight: themeHeight
@@ -43,7 +44,7 @@ Rectangle {
     anchors.right: parent.right
 
 
-    readonly property real notchZoneLeft:  root.themeMargin + menuBarItem.width
+    readonly property real notchZoneLeft:  root.themeMargin + menuBarItem.width + workspaceItem.width + 12
     readonly property real notchZoneRight: root.width - root.themeMargin - statusAreaItem.width
 
     readonly property bool notchEnabled: ShellConfig.options.topbar.notchVisible
@@ -87,7 +88,20 @@ Rectangle {
                 id: menuBarContent
                 anchors.fill: parent
                 appleActive: root.appleMenuOpened
+                showGlobalMenu: false
                 onAppleClicked: root.toggleAppleMenu()
+            }
+        }
+
+        Item {
+            id: workspaceItem
+            Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
+            implicitWidth:  workspaceBar.implicitWidth
+            implicitHeight: workspaceBar.implicitHeight
+
+            WorkspaceBar {
+                id: workspaceBar
+                anchors.verticalCenter: parent.verticalCenter
             }
         }
 
@@ -105,6 +119,7 @@ Rectangle {
                 id: statusAreaContent
                 anchors.fill: parent
                 hostWindow:        root.hostWindow
+                minimal:           true
                 notifUnreadCount:  root.notifUnreadCount
                 barWidth:          root.width
                 onToggleCC:        root.toggleCC()
@@ -144,18 +159,19 @@ Rectangle {
                                              : root.notchPeek     ? 20
                                                                    : 13
 
-    Rectangle {
+    BoxGlass {
         id: notchPill
         visible: root.notchEnabled
         readonly property real _safeHalfWidth: 65
         readonly property real notchCenterX: Math.max(root.notchZoneLeft + _safeHalfWidth,
                                                         Math.min(root.width / 2, root.notchZoneRight - _safeHalfWidth))
         x: notchCenterX - width / 2
-        y: (root.themeHeight - 26) / 2
+        y: (root.themeHeight - 26) / 2 + 4
         width:  root.notchTargetWidth
         height: root.notchTargetHeight
         radius: root.notchTargetRadius
-        color:  "#0A0A0A"
+        color: "#00000000"
+        transparent: true
         clip:   true
 
         Behavior on width  { NumberAnimation { duration: ShellMotion.spatial(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.spatialCurve } }

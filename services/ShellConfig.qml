@@ -40,17 +40,6 @@ Singleton {
         JsonAdapter {
             id: configAdapter
 
-            property JsonObject dock: JsonObject {
-                property list<var> pinnedApps: [
-                    { "name": "Launchpad", "cmd": "__launchpad__", "icon": "", "iconPath": "", "autostart": false },
-                    { "name": "Finder",   "cmd": "dolphin", "icon": "system-file-manager", "iconPath": "", "autostart": false },
-                    { "name": "Terminal", "cmd": "kitty",   "icon": "kitty",               "iconPath": "", "autostart": false },
-                    { "name": "Browser",  "cmd": "brave",   "icon": "brave-browser",       "iconPath": "", "autostart": false },
-                    { "name": "Settings", "cmd": "",        "icon": "preferences-system",  "iconPath": "", "autostart": false }
-                ]
-                property list<var> pinnedFiles: []
-            }
-
             property JsonObject battery: JsonObject {
                 property string powerProfile: ""
             }
@@ -73,21 +62,9 @@ Singleton {
                 property bool showSpotlight:     true
                 property string clockFormat:  "ddd d MMM HH:mm"
                 property int    barHeight:    30
-            }
-
-            property JsonObject dockAppearance: JsonObject {
-                property bool enable:            true
-                property real height:            60
-                property bool hoverToReveal:     true
-                property bool monochromeIcons:   false
-                property bool iconTint:          false
-                property string iconTintColor:   "#0a84ff"
-                property real iconTintStrength:  1.0
-                property int  iconSize:          54
-                property real iconScale:         1.15
-                property int  iconOverflow:      4
-                property real magnification:     1.50
-                property bool magnificationEnabled: true
+                // Order of the status icons on the right of the top bar.
+                // Drag an icon in the bar to reorder; saved here.
+                property list<var> statusOrder: ["btDevices", "volume", "battery", "bluetooth", "wifi", "spotlight", "controlCenter", "ai", "clock"]
             }
 
             property JsonObject general: JsonObject {
@@ -254,8 +231,6 @@ Singleton {
         }
     }
 
-    readonly property var pinnedApps:  options.dock.pinnedApps
-    readonly property var pinnedFiles: options.dock.pinnedFiles
 
     function ccWidgetVisible(type) {
         var list = root.options.controlCenter.items

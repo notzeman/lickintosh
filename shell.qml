@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import QtQuick
 import Quickshell.Services.Notifications
 import qs.services
+import qs.components.glass
 import qs.ui.topbar.statusarea
 import qs.ui.topbar.statusarea.ai
 import qs.ui.topbar.statusarea.battery
@@ -14,7 +15,6 @@ import qs.ui.topbar.statusarea.notifcenter
 import qs.ui.topbar
 import qs.ui.topbar.statusarea.controlcenter
 import qs.ui.topbar.menubar.applemenu
-import qs.ui.dock
 import qs.ui.topbar.statusarea.spotlight
 import qs.ui.osd
 import qs.ui.switcher
@@ -25,6 +25,14 @@ import qs.ui.widgets
 ShellRoot {
     id: appRoot
     property bool ccOpened:          false
+
+    // qs -c lickintosh ipc call cc toggle|open|close
+    IpcHandler {
+        target: "cc"
+        function toggle(): void { appRoot.ccOpened = !appRoot.ccOpened }
+        function open(): void { appRoot.ccOpened = true }
+        function close(): void { appRoot.ccOpened = false }
+    }
     property bool appleMenuOpened:   false
     property bool aboutOpened:       false
     property bool spotlightOpened:   false
@@ -39,6 +47,22 @@ ShellRoot {
     property bool volumeOpened:      false
     property int  volumeX:           0
     property bool interfaceShown:    false
+    // Super+Shift+Space (quickshell:bar-toggle) hides/shows the top bar.
+    property bool barHidden:         false
+
+    GlobalShortcut {
+        name: "bar-toggle"
+        description: "Toggle the top bar"
+        onPressed: appRoot.barHidden = !appRoot.barHidden
+    }
+
+    // qs -c lickintosh ipc call bar toggle|show|hide
+    IpcHandler {
+        target: "bar"
+        function toggle(): void { appRoot.barHidden = !appRoot.barHidden }
+        function show(): void { appRoot.barHidden = false }
+        function hide(): void { appRoot.barHidden = true }
+    }
     property bool startupDecided:    false
 
     Connections {
@@ -74,12 +98,12 @@ ShellRoot {
 
     Variants {
         id: topBars
-        model: appRoot.interfaceShown ? Quickshell.screens : []
+        model: appRoot.interfaceShown && !appRoot.barHidden ? Quickshell.screens : []
         PanelWindow {
             id: topBarWindow
             required property var modelData
             property bool _revealed: true
-            readonly property int barHeight: 32
+            readonly property int barHeight: 24
             screen: modelData
             anchors { top: true; left: true; right: true }
             implicitHeight: 420
@@ -94,6 +118,7 @@ ShellRoot {
                 id: _barMask
                 item: _topBarItem
                 Region { item: _topBarTriggerZone }
+                Region { item: _topBarItem.notchExpandedPanel }
             }
 
             Region {
@@ -188,6 +213,8 @@ ShellRoot {
                 onToggleBattery:      (x) => { appRoot.batteryX = x; appRoot.batteryOpened = !appRoot.batteryOpened }
                 onToggleVolume:       (x) => { appRoot.volumeX = x; appRoot.volumeOpened = !appRoot.volumeOpened }
             }
+
+            GlassBackdrop { element: "notch" }
         }
     }
 
@@ -223,11 +250,18 @@ ShellRoot {
     ControlCenter {
         opened: appRoot.ccOpened
         onClosing: appRoot.ccOpened = false
+        onRequestAI: {
+            appRoot.ccOpened = false
+            appRoot.aiOpened = true
+        }
+        onRequestNotifications: {
+            appRoot.ccOpened = false
+            appRoot.notifCenterOpened = true
+        }
     }
     ControlGallery {}
     LazyLoader { active: appRoot.interfaceShown && !GameMode.enabled; DesktopLayer {} }
     WidgetGallery {}
-    LazyLoader { active: appRoot.interfaceShown; Dock {} }
     WindowSwitcher {}
     SpotlightWindow {
         opened: appRoot.spotlightOpened
