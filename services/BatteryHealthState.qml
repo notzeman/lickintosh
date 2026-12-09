@@ -16,9 +16,9 @@ Singleton {
                                            ? Math.round((energyFull / energyFullDesign) * 100)
                                            : 100
     readonly property string healthLabel: {
-        if (energyFullDesign <= 0) return "Inconnu"
+        if (energyFullDesign <= 0) return "Unknown"
         if (healthPercent >= 80) return "Normal"
-        if (healthPercent >= 60) return "Réduite"
+        if (healthPercent >= 60) return "Reduced"
         return "Service requis"
     }
 

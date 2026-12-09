@@ -15,6 +15,9 @@ Item {
   
     implicitHeight: content.implicitHeight + 24
 
+    Component.onCompleted: ShellConfig.energySampling = true
+    Component.onDestruction: ShellConfig.energySampling = false
+
     readonly property bool onBattery: UPower.onBattery
     readonly property real batPercentage: UPower.displayDevice.isLaptopBattery ? UPower.displayDevice.percentage : 1
     readonly property bool charging: onBattery ? (UPower.displayDevice.state === 1) : true

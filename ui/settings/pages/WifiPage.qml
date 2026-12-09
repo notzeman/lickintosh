@@ -113,7 +113,7 @@ ContentPage {
 
                 CFText {
                     text: NetworkManager.active ? NetworkManager.active.ssid
-                          : (NetworkManager.wifiEnabled ? "Non connecté" : "Wi-Fi désactivé")
+                          : (NetworkManager.wifiEnabled ? "Not connected" : "Wi-Fi off")
                     font.pixelSize: 14
                     color: Theme.textPrimary
                 }
@@ -242,6 +242,13 @@ ContentPage {
             text: I18n.tr("Demander à rejoindre les points d'accès")
             description: I18n.tr("Permettre à cet appareil de découvrir automatiquement les points d'accès personnels à proximité quand aucun réseau Wi-Fi n'est disponible.")
             checked: false
+        }
+
+        ConfigSwitch {
+            text: "Turn off Wi-Fi while USB tethering"
+            description: "When a phone is sharing its internet over USB, Wi-Fi switches off to save power, and turns back on when you unplug it."
+            checked: ShellConfig.options.network.wifiOffOnTether
+            onToggled: function(v) { ShellConfig.options.network.wifiOffOnTether = v }
         }
     }
 

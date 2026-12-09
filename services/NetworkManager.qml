@@ -121,7 +121,7 @@ Singleton {
                 root.detailsIPv4       = ipPart[0] || ""
                 root.detailsSubnet     = ipPart.length > 1 ? _prefixToNetmask(parseInt(ipPart[1])) : ""
                 root.detailsRouter     = gw4
-                root.detailsIPv4Method = method4 === "auto" ? "Utilisation du DHCP" : method4
+                root.detailsIPv4Method = method4 === "auto" ? "Using DHCP" : method4
                 root.detailsIPv6       = addr6.split("/")[0] || ""
                 root.detailsIPv6Method = method6 === "auto" ? "Automatiquement" : method6
 

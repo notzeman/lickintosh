@@ -21,6 +21,8 @@ import qs.ui.switcher
 import qs.ui.lockscreen
 import qs.ui.desktop
 import qs.ui.widgets
+import qs.ui.power
+import qs.ui.wifishare
 
 ShellRoot {
     id: appRoot
@@ -45,6 +47,8 @@ ShellRoot {
     property bool batteryOpened:     false
     property int  batteryX:          0
     property bool volumeOpened:      false
+    // true while the Sound panel was opened by a volume key (auto-closes)
+    property bool volumeAuto:        false
     property int  volumeX:           0
     property bool interfaceShown:    false
     // Super+Shift+Space (quickshell:bar-toggle) hides/shows the top bar.
@@ -54,6 +58,52 @@ ShellRoot {
         name: "bar-toggle"
         description: "Toggle the top bar"
         onPressed: appRoot.barHidden = !appRoot.barHidden
+    }
+
+    // Super+, (quickshell:notifications-dismiss): hide the top notification
+    // banner, one per press; dismissed ones stay in the notification center.
+    GlobalShortcut {
+        name: "notifications-dismiss"
+        description: "Dismiss the top notification popup"
+        onPressed: NotifService.dismissOneRequested()
+    }
+
+    // Super+Esc (quickshell:power-menu): centred system menu like Omarchy's.
+    property bool powerMenuOpened: false
+    GlobalShortcut {
+        name: "power-menu"
+        description: "Open the power menu"
+        onPressed: appRoot.powerMenuOpened = !appRoot.powerMenuOpened
+    }
+    PowerMenu {
+        opened: appRoot.powerMenuOpened
+        onCloseRequested: appRoot.powerMenuOpened = false
+    }
+
+    // centred "Share Wi-Fi" window (QR + password), opened from the Wi-Fi panel
+    WifiShareWindow {}
+
+    // Super+Shift+, : hide every notification banner (kept in the centre)
+    GlobalShortcut {
+        name: "notifications-dismiss-all"
+        description: "Dismiss all notification popups"
+        onPressed: NotifService.dismissGen = NotifService.dismissGen + 1
+    }
+    // Super+Shift+Alt+, : open/close the notification centre (history)
+    GlobalShortcut {
+        name: "notifications-center"
+        description: "Toggle the notification centre"
+        onPressed: appRoot.notifCenterOpened = !appRoot.notifCenterOpened
+    }
+
+    // qs -c lickintosh ipc call wifi open|close
+    IpcHandler {
+        target: "wifi"
+        function open(): void {
+            if (appRoot.wifiX <= 0 && Quickshell.screens.length > 0) appRoot.wifiX = Quickshell.screens[0].width - 200
+            appRoot.wifiOpened = true
+        }
+        function close(): void { appRoot.wifiOpened = false }
     }
 
     // qs -c lickintosh ipc call bar toggle|show|hide
@@ -211,7 +261,7 @@ ShellRoot {
                 onToggleWifi:         (x) => { appRoot.wifiX = x; appRoot.wifiOpened = !appRoot.wifiOpened }
                 onToggleBluetooth:    (x) => { appRoot.bluetoothX = x; appRoot.bluetoothOpened = !appRoot.bluetoothOpened }
                 onToggleBattery:      (x) => { appRoot.batteryX = x; appRoot.batteryOpened = !appRoot.batteryOpened }
-                onToggleVolume:       (x) => { appRoot.volumeX = x; appRoot.volumeOpened = !appRoot.volumeOpened }
+                onToggleVolume:       (x) => { appRoot.volumeX = x; var wasAuto = appRoot.volumeAuto; appRoot.volumeAuto = false; appRoot.volumeOpened = wasAuto ? true : !appRoot.volumeOpened }
             }
 
             GlassBackdrop { element: "notch" }
@@ -234,11 +284,11 @@ ShellRoot {
             if (action === "poweroff")
                 cmd = "hyprshutdown -t 'Extinction...' --post-cmd 'systemctl poweroff' || systemctl poweroff"
             else if (action === "reboot")
-                cmd = "hyprshutdown -t 'Redémarrage...' --post-cmd 'systemctl reboot' || systemctl reboot"
+                cmd = "hyprshutdown -t 'Restarting...' --post-cmd 'systemctl reboot' || systemctl reboot"
             else if (action === "bios")
-                cmd = "hyprshutdown -t 'Redémarrage vers le BIOS...' --post-cmd 'systemctl reboot --firmware-setup' || systemctl reboot --firmware-setup"
+                cmd = "hyprshutdown -t 'Restarting to BIOS...' --post-cmd 'systemctl reboot --firmware-setup' || systemctl reboot --firmware-setup"
             else if (action === "logout")
-                cmd = "hyprshutdown -t 'Déconnexion...' || hyprctl dispatch 'hl.dsp.exit()'"
+                cmd = "hyprshutdown -t 'Logging out...' || hyprctl dispatch 'hl.dsp.exit()'"
             if (cmd.length > 0)
                 Quickshell.execDetached(["sh", "-c", cmd])
         }
@@ -281,8 +331,25 @@ ShellRoot {
         notifServer: _globalNotifServer
     }
 
+    // Volume keys show the Sound panel itself; it closes again after a short
+    // pause unless it was opened by clicking.
+    Timer {
+        id: _volumeAutoClose
+        interval: 2000
+        onTriggered: if (appRoot.volumeAuto) { appRoot.volumeOpened = false; appRoot.volumeAuto = false }
+    }
+    function showVolumeBriefly() {
+        if (appRoot.volumeOpened && !appRoot.volumeAuto) return
+        if (appRoot.volumeX <= 0 && Quickshell.screens.length > 0)
+            appRoot.volumeX = Quickshell.screens[0].width - 190
+        appRoot.volumeAuto = true
+        appRoot.volumeOpened = true
+        _volumeAutoClose.restart()
+    }
+
     OSD {
         id: _osd
+        onVolumeRequested: appRoot.showVolumeBriefly()
         blocked: appRoot.ccOpened
                  || appRoot.wifiOpened
                  || appRoot.bluetoothOpened

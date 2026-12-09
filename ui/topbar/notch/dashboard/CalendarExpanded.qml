@@ -93,7 +93,7 @@ Item {
                 spacing: 4
 
                 NavButton { label: "‹"; onClicked: root.monthOffset -= 1 }
-                NavButton { label: "Aujourd'hui"; pill: true; onClicked: root.monthOffset = 0 }
+                NavButton { label: "Today"; pill: true; onClicked: root.monthOffset = 0 }
                 NavButton { label: "›"; onClicked: root.monthOffset += 1 }
             }
 

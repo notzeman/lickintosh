@@ -94,7 +94,7 @@ Item {
                 font.family: "SF Pro Text"
             }
             Text {
-                text: root.pending.length === 0 ? "Tout est fait" : root.pending.length + " à faire"
+                text: root.pending.length === 0 ? "All done" : root.pending.length + " to do"
                 color: "#8A8A8A"
                 font.pixelSize: 15
                 font.family: "SF Pro Text"

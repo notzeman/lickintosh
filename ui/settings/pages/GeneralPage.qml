@@ -180,7 +180,7 @@ Item {
                         spacing: 2
 
                         CFText {
-                            text: GeneralState.hostname.length > 0 ? GeneralState.hostname : I18n.tr("Inconnu")
+                            text: GeneralState.hostname.length > 0 ? GeneralState.hostname : I18n.tr("Unknown")
                             font.pixelSize: 17
                             font.weight: Font.Bold
                             color: Theme.textPrimary
@@ -216,7 +216,7 @@ Item {
                     }
 
                     CFText {
-                        text: GeneralState.osName.length > 0 ? GeneralState.osName : I18n.tr("Inconnu")
+                        text: GeneralState.osName.length > 0 ? GeneralState.osName : I18n.tr("Unknown")
                         gray: true
                         font.pixelSize: 13
                         elide: Text.ElideRight
@@ -259,7 +259,7 @@ Item {
                     }
 
                     CFText {
-                        text: GeneralState.kernelVersion.length > 0 ? GeneralState.kernelVersion : I18n.tr("Inconnu")
+                        text: GeneralState.kernelVersion.length > 0 ? GeneralState.kernelVersion : I18n.tr("Unknown")
                         gray: true
                         font.pixelSize: 13
                     }
@@ -550,11 +550,11 @@ Item {
 
                     CFText {
                         text: {
-                            if (GeneralState.packageManager === "" || GeneralState.packageManager === "unknown") return "Non disponible"
-                            if (GeneralState.checkingUpdates) return "Vérification…"
-                            if (GeneralState.updateCount < 0) return "Inconnu"
-                            if (GeneralState.updateCount === 0) return "À jour"
-                            return GeneralState.updateCount + " mise" + (GeneralState.updateCount > 1 ? "s" : "") + " à jour disponible" + (GeneralState.updateCount > 1 ? "s" : "")
+                            if (GeneralState.packageManager === "" || GeneralState.packageManager === "unknown") return "Not available"
+                            if (GeneralState.checkingUpdates) return "Checking…"
+                            if (GeneralState.updateCount < 0) return "Unknown"
+                            if (GeneralState.updateCount === 0) return "Up to date"
+                            return GeneralState.updateCount + " mise" + (GeneralState.updateCount > 1 ? "s" : "") + " update available" + (GeneralState.updateCount > 1 ? "s" : "")
                         }
                         gray: true
                         font.pixelSize: 13
@@ -712,7 +712,7 @@ Item {
                     }
 
                     CFText {
-                        text: GeneralState.timezone.length > 0 ? GeneralState.timezone : I18n.tr("Inconnu")
+                        text: GeneralState.timezone.length > 0 ? GeneralState.timezone : I18n.tr("Unknown")
                         gray: true
                         font.pixelSize: 13
                     }
@@ -791,7 +791,7 @@ Item {
                     }
 
                     CFText {
-                        text: GeneralState.languageCode.length > 0 ? GeneralState.languageCode.toUpperCase() : I18n.tr("Inconnu")
+                        text: GeneralState.languageCode.length > 0 ? GeneralState.languageCode.toUpperCase() : I18n.tr("Unknown")
                         gray: true
                         font.pixelSize: 13
                     }
@@ -810,7 +810,7 @@ Item {
                     }
 
                     CFText {
-                        text: GeneralState.localeName.length > 0 ? GeneralState.localeName : I18n.tr("Inconnu")
+                        text: GeneralState.localeName.length > 0 ? GeneralState.localeName : I18n.tr("Unknown")
                         gray: true
                         font.pixelSize: 13
                     }

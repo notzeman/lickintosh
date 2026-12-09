@@ -27,7 +27,7 @@ Row {
     function updateTime() {
         var now = new Date()
         dateText.text = Qt.formatDateTime(now, "ddd d MMM")
-        timeText.text = Qt.formatDateTime(now, "HH:mm")
+        timeText.text = Qt.formatDateTime(now, "h:mm AP")
     }
 
     Timer {

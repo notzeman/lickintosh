@@ -22,7 +22,8 @@ Rectangle {
 
     default property alias content: contentColumn.data
 
-    color: "#0d0d0d"
+    // see-through; the window asks Hyprland to blur behind it (BackgroundEffect)
+    color: "#990d0d0d"
     clip: true
 
     RowLayout {

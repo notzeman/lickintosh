@@ -17,7 +17,7 @@ VectorImage {
     height: size
     preferredRendererType: VectorImage.CurveRenderer
     layer.enabled: colorized
-    layer.samples: 16
+    layer.samples: 4
     layer.smooth: true
     layer.textureSize: Qt.size(Math.ceil(vi.width * 3), Math.ceil(vi.height * 3))
     layer.effect: MultiEffect {

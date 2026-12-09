@@ -43,28 +43,28 @@ Scope {
         var access = ""
         if (usesNativeTools) {
             access = "## System access\n"
-            access += "- Tu as accès à des outils système (run, read, write, edit) déclarés nativement — utilise-les directement quand ils servent la demande de l'utilisateur (lister des fichiers, lire un fichier, exécuter une commande, écrire ou modifier un fichier). Ne dis jamais que tu n'as pas accès au système.\n"
-            access += "- L'utilisateur voit et confirme chaque appel d'outil avant exécution — tu peux donc les utiliser librement. Le résultat te sera renvoyé automatiquement, continue alors la tâche.\n"
-            access += "- Pour 'edit', le texte à remplacer doit correspondre EXACTEMENT (espaces, indentation) au contenu actuel du fichier, sinon l'édition échoue.\n"
-            access += "- Certaines commandes destructrices (formatage disque, suppression système, etc.) sont bloquées automatiquement côté client, inutile de t'en soucier.\n"
-            access += "- Ne combine jamais 'write' et 'edit' sur le même fichier dans un même tour.\n"
-            access += "- N'écris jamais la commande, le chemin de fichier ou son contenu en clair dans ta phrase d'introduction juste avant l'appel d'outil — celui-ci s'affiche déjà à l'utilisateur. Une phrase courte annonçant l'action (ex: \"Je crée le fichier :\") suffit.\n"
+            access += "- You have native system tools (run, read, write, edit) — use them directly when they serve the user's request (listing files, reading a file, running a command, writing or editing a file). Never say you have no access to the system.\n"
+            access += "- The user sees and confirms every tool call before it runs, so you can use them freely. The result is sent back to you automatically; then continue the task.\n"
+            access += "- For 'edit', the text to replace must match the current file content EXACTLY (spaces, indentation), or the edit fails.\n"
+            access += "- Some destructive commands (disk formatting, system deletion, etc.) are blocked automatically on the client side; you don't need to worry about them.\n"
+            access += "- Never combine 'write' and 'edit' on the same file in one turn.\n"
+            access += "- Never spell out the command, file path or its content in your sentence right before the tool call — it is already shown to the user. A short sentence announcing the action (e.g. \"Creating the file:\") is enough.\n"
         } else {
             access = "## System access\n"
-            access += "- Tu PEUX et DOIS proposer des actions système directement quand elles servent la demande de l'utilisateur (lister des fichiers, lire un fichier, exécuter une commande, écrire ou modifier un fichier). Ne dis jamais que tu n'as pas accès au système : tu as accès via les blocs ci-dessous.\n"
-            access += "- Une seule action par bloc, plusieurs blocs possibles dans une même réponse (ils seront exécutés dans l'ordre, un par un, avec confirmation utilisateur pour chacun).\n"
-            access += "- Exécuter une commande shell :\n  ```run\n  COMMANDE\n  ```\n"
-            access += "- Lire un fichier :\n  ```read\n  /chemin/vers/fichier\n  ```\n"
-            access += "- Écrire un fichier ENTIER (l'écrase s'il existe) :\n  ```write path=/chemin/vers/fichier\n  CONTENU COMPLET\n  ```\n"
-            access += "- Modifier une PARTIE d'un fichier existant (remplacement de texte exact, un ou plusieurs blocs) :\n  ```edit path=/chemin/vers/fichier\n  <<<OLD\n  texte exact actuel\n  ===\n  texte de remplacement\n  >>>\n  ```\n"
-            access += "- Le texte dans <<<OLD doit correspondre EXACTEMENT (espaces, indentation) au contenu du fichier, sinon l'édition échoue.\n"
-            access += "- L'utilisateur voit et confirme chaque action avant exécution — tu peux donc proposer librement. Le résultat te sera renvoyé automatiquement, continue alors la tâche.\n"
-            access += "- Certaines commandes destructrices (formatage disque, suppression système, etc.) sont bloquées automatiquement côté client, inutile de t'en soucier.\n"
-            access += "- Ne combine jamais 'write' et 'edit' sur le même fichier dans une seule réponse.\n"
-            access += "- N'écris jamais la commande, le chemin de fichier ou son contenu en clair dans ta phrase d'introduction juste avant le bloc — le bloc lui-même suffit, il s'affiche déjà à l'utilisateur. Une phrase courte annonçant l'action (ex: \"Je crée le fichier :\") suffit, sans répéter les détails techniques qui suivent.\n"
+            access += "- You CAN and SHOULD propose system actions directly when they serve the user's request (listing files, reading a file, running a command, writing or editing a file). Never say you have no access to the system: you have access through the blocks below.\n"
+            access += "- One action per block; several blocks are allowed in one reply (they run in order, one at a time, each confirmed by the user).\n"
+            access += "- Run a shell command:\n  ```run\n  COMMAND\n  ```\n"
+            access += "- Read a file:\n  ```read\n  /path/to/file\n  ```\n"
+            access += "- Write a WHOLE file (overwrites it if it exists):\n  ```write path=/path/to/file\n  FULL CONTENT\n  ```\n"
+            access += "- Edit PART of an existing file (exact text replacement, one or more blocks):\n  ```edit path=/path/to/file\n  <<<OLD\n  exact current text\n  ===\n  replacement text\n  >>>\n  ```\n"
+            access += "- The text in <<<OLD must match the file content EXACTLY (spaces, indentation), or the edit fails.\n"
+            access += "- The user sees and confirms every action before it runs, so you can propose freely. The result is sent back to you automatically; then continue the task.\n"
+            access += "- Some destructive commands (disk formatting, system deletion, etc.) are blocked automatically on the client side; you don't need to worry about them.\n"
+            access += "- Never combine 'write' and 'edit' on the same file in one reply.\n"
+            access += "- Never spell out the command, file path or its content in your sentence right before the block — the block itself is shown to the user. A short sentence announcing the action (e.g. \"Creating the file:\") is enough, without repeating the technical details that follow.\n"
         }
         var customSection = AiConfig.systemPrompt.trim().length > 0
-            ? "\n\n## Instructions personnalisées\n" + AiConfig.systemPrompt.trim()
+            ? "\n\n## Custom instructions\n" + AiConfig.systemPrompt.trim()
             : ""
         return "## Style\n- Use casual tone, don't be formal!\n- Always be brief and to the point, unless asked otherwise\n- Don't repeat the user's question\n- Be approachable: avoid jargon, use analogies\n\n## Context (ignore when irrelevant)\n- You are a helpful sidebar assistant on a " + root.sysDistro + " Linux system\n- Desktop environment: " + root.sysDe + "\n- Current date & time: " + root.sysDatetime + "\n- Focused app: " + w + "\n\n" + access + "\n## Presentation\n- Use **bold** for keywords\n- Split long answers with h2 headers + emoji\n- Prefer bullet points\n- For comparisons: table first, then elaboration\n- Use $$ for LaTeX math" + customSection
     }
@@ -138,16 +138,16 @@ Scope {
                 function rejectCommand()  { tools.rejectCurrent() }
 
                 function blockedAction(cmd, reason) {
-                    var msg = "Commande bloquée : " + cmd + "\nRaison : " + reason
+                    var msg = "Command blocked: " + cmd + "\nRaison : " + reason
                     if (win.pendingToolCalls.length > 0) {
                         var call = win.pendingToolCalls.shift()
-                        win.injectNativeToolResults([{ id: call.id, name: call.name, output: msg + "\n(Ne propose pas d'alternative dangereuse équivalente. Continue autrement si possible.)" }])
+                        win.injectNativeToolResults([{ id: call.id, name: call.name, output: msg + "\n(Don't propose an equivalent dangerous alternative. Continue another way if possible.)" }])
                         return
                     }
                     var entry = { role: "tool", content: msg }
                     conversationModel.append(entry)
                     root.sessionModel.push(entry)
-                    root.sessionMessages.push({ role: "user", content: "[Action bloquée automatiquement par le système, pas par l'utilisateur]\nCommande refusée : " + cmd + "\nRaison : " + reason + "\nNe propose pas d'alternative dangereuse équivalente. Continue autrement si possible." })
+                    root.sessionMessages.push({ role: "user", content: "[Action blocked automatically by the system, not by the user]\nCommand refused: " + cmd + "\nRaison : " + reason + "\nDon't propose an equivalent dangerous alternative. Continue another way if possible." })
                 }
 
                 property var pendingToolCalls: []
@@ -193,7 +193,7 @@ Scope {
                         if (tools.enqueueFromToolCall(parsedCalls[i].name, parsedCalls[i].args)) accepted++
                     }
                     if (accepted === 0) {
-                        win.injectNativeToolResults(parsedCalls.map(function(c) { return { id: c.id, name: c.name, output: "(action bloquée par le système)" } }))
+                        win.injectNativeToolResults(parsedCalls.map(function(c) { return { id: c.id, name: c.name, output: "(action blocked by the system)" } }))
                     }
                 }
 
@@ -506,10 +506,10 @@ Scope {
                                     text: {
                                         if (!win.pendingItem) return ""
                                         var t = win.pendingItem.type
-                                        if (t === "run")   return "Exécuter"
-                                        if (t === "read")  return "Lire le fichier"
-                                        if (t === "write") return "Écrire (remplace le fichier)"
-                                        if (t === "edit")  return "Modifier le fichier"
+                                        if (t === "run")   return "Run"
+                                        if (t === "read")  return "Read file"
+                                        if (t === "write") return "Write (replaces the file)"
+                                        if (t === "edit")  return "Edit file"
                                         return t
                                     }
                                     color: "#FFAA44"
@@ -881,7 +881,7 @@ Scope {
                             lightDir: Qt.vector2d(0.0, -1.0)
                             rimStrength: 0.5
 
-                            Text { anchors.centerIn: parent; text: "Récents"; color: "#FFFFFF"; font.pixelSize: 12; renderType: Text.NativeRendering }
+                            Text { anchors.centerIn: parent; text: "Recent"; color: "#FFFFFF"; font.pixelSize: 12; renderType: Text.NativeRendering }
 
                             MouseArea {
                                 id: rMa
@@ -1099,9 +1099,9 @@ Scope {
                     } else if (cmd === "model") {
                         var name = rest.slice(1).join(" ")
                         AiConfig.set("cloudModel", name)
-                        out = "Modèle actif : " + AiConfig.cloudModel
+                        out = "Active model: " + AiConfig.cloudModel
                         if (AiCommands.needsKey(AiConfig.provider)) {
-                            out += "\n\nAucune clé API pour " + AiConfig.provider + "."
+                            out += "\n\nNo API key for " + AiConfig.provider + "."
                             promptKeyForProvider = AiConfig.provider
                         }
                     } else if (cmd === "provider") {
@@ -1109,22 +1109,22 @@ Scope {
                         AiConfig.set("provider", pid)
                         var models = AiCommands.modelsFor(pid)
                         if (models.length > 0) AiConfig.set("cloudModel", models[0])
-                        out = "Provider actif : " + pid + (models.length ? " (modèle : " + AiConfig.cloudModel + ")" : "")
+                        out = "Provider actif : " + pid + (models.length ? " (model: " + AiConfig.cloudModel + ")" : "")
 
                         if (rest[2] === "key" && rest[3]) {
                             AiConfig.setKey(pid, rest.slice(3).join(" "))
-                            out += "\nClé enregistrée."
+                            out += "\nKey saved."
                         } else if (AiCommands.needsKey(pid)) {
-                            out += "\n\nAucune clé API pour " + pid + "."
+                            out += "\n\nNo API key for " + pid + "."
                             promptKeyForProvider = pid
                         }
                     } else if (cmd === "key") {
                         if (rest[0] === "remove") {
                             AiConfig.removeKey(rest[1].toLowerCase())
-                            out = "Clé supprimée pour " + rest[1]
+                            out = "Key removed for " + rest[1]
                         } else {
                             AiConfig.setKey(rest[1].toLowerCase(), rest.slice(2).join(" "))
-                            out = "Clé enregistrée pour " + rest[1]
+                            out = "Key saved for " + rest[1]
                         }
                     } else if (cmd === "add") {
                         var newId       = rest[0]
@@ -1132,19 +1132,19 @@ Scope {
                         var newFormat   = rest[2]
                         var newModel    = rest.slice(3).join(" ")
                         AiConfig.addCustomProvider(newId, newEndpoint, newFormat, newModel)
-                        out = "Provider ajouté : " + newId + " (" + newFormat + ")\nModèle : " + newModel + "\n\nActive-le avec /provider set " + newId
+                        out = "Provider added: " + newId + " (" + newFormat + ")\nModel: " + newModel + "\n\nEnable it with /provider set " + newId
                     } else if (cmd === "chat") {
                         var sub = rest[0]
                         if (sub === "list") {
                             if (AiChats.chats.length === 0) {
-                                out = "Aucune conversation sauvegardée."
+                                out = "No saved conversations."
                             } else {
-                                out = "Conversations sauvegardées :\n"
+                                out = "Saved conversations:\n"
                                 for (var ci = 0; ci < AiChats.chats.length; ci++) {
                                     var c = AiChats.chats[ci]
                                     out += "- " + c.title + "\n"
                                 }
-                                out += "\nUtilise /chat load pour en ouvrir une."
+                                out += "\nUse /chat load to open one."
                             }
                         } else if (sub === "new") {
                             win.abortActiveStream()
@@ -1160,7 +1160,7 @@ Scope {
                             var loadId = rest[1]
                             AiChats.loadChat(loadId, function(data) {
                                 if (!data) {
-                                    var errEntry2 = { role: "tool", content: "Impossible de charger cette conversation." }
+                                    var errEntry2 = { role: "tool", content: "Couldn't load this conversation." }
                                     conversationModel.append(errEntry2)
                                     root.sessionModel.push(errEntry2)
                                     return
@@ -1180,11 +1180,11 @@ Scope {
                             var delId = rest[1]
                             AiChats.deleteChat(delId)
                             if (root.currentChatId === delId) root.currentChatId = ""
-                            out = "Conversation supprimée."
+                            out = "Conversation deleted."
                         } else if (sub === "clear") {
                             AiChats.clearAllChats()
                             root.currentChatId = ""
-                            out = "Tout l'historique des conversations sauvegardées a été supprimé."
+                            out = "All saved conversation history has been deleted."
                         }
                     } else if (cmd === "clear") {
                         win.abortActiveStream()
@@ -1234,12 +1234,12 @@ Scope {
 
                 function friendlyHttpError(providerLabel, status, bodyText) {
                     var reason = ""
-                    if (status === 401 || status === 403) reason = "clé API invalide ou refusée"
-                    else if (status === 404) reason = "modèle ou endpoint introuvable — vérifie /model set"
-                    else if (status === 429) reason = "trop de requêtes envoyées d'un coup, attends un peu avant de réessayer"
-                    else if (status === 400) reason = "requête mal formée (souvent : modèle incompatible avec ce provider)"
-                    else if (status >= 500) reason = "le serveur de " + providerLabel + " a un problème de son côté, réessaie plus tard"
-                    else if (status === 0) reason = "impossible de joindre le serveur (réseau coupé ou domaine bloqué)"
+                    if (status === 401 || status === 403) reason = "API key invalid or rejected"
+                    else if (status === 404) reason = "model or endpoint not found — check /model set"
+                    else if (status === 429) reason = "too many requests at once, wait a moment before trying again"
+                    else if (status === 400) reason = "malformed request (often: model not supported by this provider)"
+                    else if (status >= 500) reason = "the server of " + providerLabel + " has a problem on its side, try again later"
+                    else if (status === 0) reason = "can't reach the server (network down or domain blocked)"
                     else reason = "erreur inattendue"
 
                     var detail = ""
@@ -1255,7 +1255,7 @@ Scope {
                 function generateChatTitle(firstUserMessage, callback) {
                     var pid = AiConfig.provider
                     var key = AiConfig.getKey(pid)
-                    var prompt = "Résume ce message en un titre très court de 3 à 5 mots maximum, sans ponctuation finale, sans guillemets. Réponds uniquement avec le titre, rien d'autre.\n\nMessage : " + firstUserMessage.substring(0, 500)
+                    var prompt = "Summarise this message as a very short title of 3 to 5 words at most, with no final punctuation and no quotes. Reply with the title only, nothing else.\n\nMessage: " + firstUserMessage.substring(0, 500)
 
                     if (key === "" && pid !== "ollama") { callback(null); return }
 
@@ -1339,7 +1339,7 @@ Scope {
                 function callAnthropic(msgs) {
                     var pid = AiConfig.provider
                     var key = AiConfig.getKey(pid)
-                    if (key === "") { appendError("Clé API " + pid + " manquante — /key set " + pid + " <ta clé>"); return }
+                    if (key === "") { appendError("API key " + pid + " manquante — /key set " + pid + " <your key>"); return }
                     var endpoint = win.currentProvider ? win.currentProvider.endpoint : "https://api.anthropic.com/v1/messages"
                     startStreaming()
                     var xhr = new XMLHttpRequest()
@@ -1372,7 +1372,7 @@ Scope {
                                 if (obj.type === "message_delta" && obj.delta && obj.delta.stop_reason)
                                     stopReason = obj.delta.stop_reason
                                 if (obj.type === "error" && obj.error)
-                                    appendError("Anthropic : " + (obj.error.message || "erreur pendant la génération"))
+                                    appendError("Anthropic : " + (obj.error.message || "error while generating"))
                             } catch(e) {}
                         }, function() {
                             win.activeXhr = null
@@ -1408,7 +1408,7 @@ Scope {
                 function callOpenAICompat(msgs) {
                     var p = AiConfig.provider
                     var key = AiConfig.getKey(p)
-                    if (key === "") { appendError("Clé API " + p + " manquante — /key set " + p + " <ta clé>"); return }
+                    if (key === "") { appendError("API key " + p + " manquante — /key set " + p + " <your key>"); return }
                     var endpoint = ""
                     for (var i = 0; i < win.cloudProviders.length; i++) {
                         if (win.cloudProviders[i].id === p) { endpoint = win.cloudProviders[i].endpoint; break }
@@ -1485,7 +1485,7 @@ Scope {
                 function callGemini(msgs) {
                     var pid = AiConfig.provider
                     var key = AiConfig.getKey(pid)
-                    if (key === "") { appendError("Clé API " + pid + " manquante — /key set " + pid + " <ta clé>"); return }
+                    if (key === "") { appendError("API key " + pid + " manquante — /key set " + pid + " <your key>"); return }
                     var base = win.currentProvider ? win.currentProvider.endpoint : "https://generativelanguage.googleapis.com/v1beta"
                     var url = base + "/models/" + AiConfig.cloudModel + ":streamGenerateContent?alt=sse&key=" + key
                     var contents = win._translateMsgsForGemini(msgs)
@@ -1544,7 +1544,7 @@ Scope {
                             } catch(e) {}
                         }, function() {
                             win.activeXhr = null
-                            if (xhr.status !== 200) appendError("Ollama : impossible de contacter " + AiConfig.ollamaHost + " — vérifie qu'ollama tourne (`ollama serve`)")
+                            if (xhr.status !== 200) appendError("Ollama: can't reach " + AiConfig.ollamaHost + " — check that ollama is running (`ollama serve`)")
                             else finalizeStream()
                         })
                     }

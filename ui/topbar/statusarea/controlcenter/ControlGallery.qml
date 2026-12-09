@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
 import qs.components
 import qs.services
 
@@ -13,6 +14,8 @@ Scope {
         sourceComponent: Component {
             FloatingWindow {
                 id: win
+                // frosted glass: same compositor blur Ghostty uses (ext-background-effect)
+                BackgroundEffect.blurRegion: Region { item: win.contentItem; radius: 10 }
 
                 visible: true
                 title: I18n.tr("Edit Controls")

@@ -34,7 +34,7 @@ Rectangle {
 
     readonly property color themeBackground: "transparent"
     readonly property int   themeHeight:     24
-    readonly property int   themeMargin:     20
+    readonly property int   themeMargin:     12
 
     implicitHeight: themeHeight
     color:          themeBackground
@@ -139,11 +139,18 @@ Rectangle {
     readonly property bool notchExpanded:  NotchState.expanded
     readonly property bool notchDashboard: root.notchExpanded && !NotchState.hasUrgentActivity
 
+    // resting island width follows its contents (icons + speeds), with a minimum
+    property real pillWidth: 110
+    Binding {
+        target: root; property: "pillWidth"
+        value: Math.max(110, Math.ceil((pillLoader.item ? pillLoader.item.contentWidth : 110) + 8))
+        when: pillLoader.item !== null && !root.notchPeek && !root.notchExpanded
+    }
+
     readonly property real notchTargetWidth: root.notchDashboard ? Math.min(1200, root.width - 2 * root.themeMargin)
                                             : root.notchExpanded   ? 440
                                             : root.notchPeek       ? Math.min(260, root.notchZoneRight - root.notchZoneLeft - 24)
-                                            : NotchState.primaryKind === "media" ? 156
-                                                                    : 130
+                                            : root.pillWidth
     readonly property real notchTargetHeight: root.notchDashboard ? 270
                                              : root.notchExpanded   ? 300
                                              : root.notchPeek       ? 40
@@ -179,6 +186,7 @@ Rectangle {
         Behavior on radius { NumberAnimation { duration: ShellMotion.spatial(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.spatialCurve } }
 
         FadeLoader {
+            id: pillLoader
             anchors.fill: parent
             anchors.margins: 4
             shouldBeActive: !root.notchExpanded

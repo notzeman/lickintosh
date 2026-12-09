@@ -24,7 +24,7 @@ BoxGlass {
         root._remindMode = false
     }
 
-    readonly property string receivedTime: Qt.formatTime(new Date(), "HH:mm")
+    readonly property string receivedTime: Qt.formatTime(new Date(), "h:mm AP")
 
     function defaultAction() {
         return NotifService.findDefaultAction(root.notification)

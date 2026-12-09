@@ -31,7 +31,7 @@ Item {
             Layout.preferredHeight: 30
             radius: 15
             color: "#4A1E1E"
-            Text { anchors.centerIn: parent; text: "Désactiver"; color: "#FF6B6B"; font.pixelSize: 12; font.family: "SF Pro Text" }
+            Text { anchors.centerIn: parent; text: "Turn off"; color: "#FF6B6B"; font.pixelSize: 12; font.family: "SF Pro Text" }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: GameMode.disable() }
         }
     }

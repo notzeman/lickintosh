@@ -9,10 +9,10 @@ ContentPage {
     id: root
 
     readonly property var _systemActionTitles: [
-        "Screenshot région", "Screenshot écran", "Screenshot fenêtre",
-        "Sélecteur de couleur", "Google Lens", "Lock", "Sleep", "Hibernate",
-        "Reboot", "Redémarrer vers le BIOS", "Shutdown", "Déconnexion",
-        "Vider le presse-papier", "Fond d'écran aléatoire", "Réindexer les fichiers"
+        "Screenshot region", "Screenshot screen", "Screenshot window",
+        "Colour picker", "Google Lens", "Lock", "Sleep", "Hibernate",
+        "Reboot", "Restart to BIOS", "Shutdown", "Log out",
+        "Clear clipboard", "Random wallpaper", "Reindex files"
     ]
 
     function _isActionEnabled(title) {

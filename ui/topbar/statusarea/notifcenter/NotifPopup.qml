@@ -45,6 +45,12 @@ Scope {
 
                 Connections {
                     target: NotifService
+                    function onDismissOneRequested() {
+                        for (var i = 0; i < _repeater.count; i++) {
+                            var d = _repeater.itemAt(i)
+                            if (d && !d.isLeaving) { d.autoHide(); return }
+                        }
+                    }
                     function onDismissGenChanged() {
                         var items = []
                         for (var i = 0; i < _repeater.count; i++) {

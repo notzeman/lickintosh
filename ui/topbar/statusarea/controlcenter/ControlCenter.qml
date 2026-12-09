@@ -380,7 +380,7 @@ Scope {
         }
     }
 
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
+    PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
 
     property string brtPath: ""
     property string brtMaxPath: ""
@@ -475,7 +475,7 @@ Scope {
             "elif command -v konsole >/dev/null 2>&1; then exec konsole -e sh -c \"$run\"; " +
             "elif command -v gnome-terminal >/dev/null 2>&1; then exec gnome-terminal --title=calculator -- sh -c \"$run\"; " +
             "elif command -v xterm >/dev/null 2>&1; then exec xterm -T calculator -e sh -c \"$run\"; " +
-            "else echo \"aucun terminal trouve\" >&2; exit 1; fi",
+            "else echo \"no terminal found\" >&2; exit 1; fi",
             "sh",
             Quickshell.shellDir + "/tools/calculator/calc.py",
             I18n.lang
@@ -493,21 +493,34 @@ Scope {
         }
     }
 
+    // The Control Center is built once and then kept: opening it only shows
+    // the window and runs the GPU fade/scale, instead of instantiating the
+    // whole grid (thousands of items) on the GUI thread every time.
     property bool _ccLoaderActive: false
+    property bool _ccHiding: false
+    readonly property bool _ccShown: root.opened || root._ccHiding
     onOpenedChanged: {
         if (opened) {
             _ccCloseTimer.stop()
+            _ccHiding = false
             _ccLoaderActive = true
         } else {
             ControlCatalog.galleryOpen = false
             ControlCatalog.layoutEditing = false
+            _ccHiding = true
             _ccCloseTimer.restart()
         }
     }
     Timer {
         id: _ccCloseTimer
         interval: root.animationDur
-        onTriggered: root._ccLoaderActive = false
+        onTriggered: root._ccHiding = false
+    }
+    // build it in the background shortly after startup so the first open is smooth too
+    Timer {
+        interval: 4000
+        running: true
+        onTriggered: root._ccLoaderActive = true
     }
 
     property var _afterCloseAction: null
@@ -531,6 +544,7 @@ Scope {
         sourceComponent: Component {
             PanelWindow {
                 id: ccWindow
+                visible: root._ccShown
 
                 screen: {
                     var focused = Hyprland.focusedMonitor
@@ -562,7 +576,14 @@ Scope {
                     Region { item: editPill }
                 }
 
-                GlassBackdrop { id: ccBackdrop; element: "cc" }
+                // While hidden the window isn't rendered, so blurring is free; only
+                // window screen-capture is paused (empty capture region). The last
+                // captured frames are kept, so the glass is ready the instant it opens.
+                GlassBackdrop {
+                    id: ccBackdrop
+                    element: "cc"
+                    captureRegion: ccWindow.visible ? ccBackdrop.glassRegion : Qt.rect(0, 0, 0, 0)
+                }
 
                 MouseArea {
                     anchors.fill: parent
@@ -585,11 +606,14 @@ Scope {
 
                     onChosen: function(action) {
                         if (action === "remove") ControlCatalog.remove(ccMenu.target)
+                        else if (action === "wide") ControlCatalog.setWidth(ccMenu.target, 2)
+                        else if (action === "small") ControlCatalog.setWidth(ccMenu.target, 1)
                     }
                 }
 
                 Item {
                     id: ccContent
+                    objectName: "scaledUi"
                     width:  root.gridImplicitWidth
                     height: root._visibleGridHeight
                     Behavior on height {
@@ -611,11 +635,11 @@ Scope {
                             easing.bezierCurve: ShellMotion.effectsCurve
                         }
                     }
-                    Component.onCompleted: showProgress = 1
+                    Component.onCompleted: showProgress = root.opened ? 1 : 0
                     Connections {
                         target: root
                         function onOpenedChanged() {
-                            if (!root.opened) ccContent.showProgress = 0
+                            ccContent.showProgress = root.opened ? 1 : 0
                         }
                     }
 
@@ -654,7 +678,7 @@ Scope {
                         property int cellY: 0
                         onTargetChanged: {
                             if (!dropPreview.target) return
-                            dropPreview.shape = ControlCatalog.infoOf(dropPreview.target.type)
+                            dropPreview.shape = ControlCatalog.shapeOf(dropPreview.target.uid, dropPreview.target.type)
                             dropPreview.cellX = dropPreview.target.x
                             dropPreview.cellY = dropPreview.target.y
                         }
@@ -725,7 +749,7 @@ Scope {
                             font.pixelSize: 12
                             font.weight: Font.Medium
                             font.family: "SF Pro Text"
-                            renderType: Text.NativeRendering
+                            renderType: Text.CurveRendering
                         }
 
                         MouseArea {
@@ -758,7 +782,7 @@ Scope {
                             font.pixelSize: 17
                             font.weight: Font.Medium
                             font.family: "SF Pro Text"
-                            renderType: Text.NativeRendering
+                            renderType: Text.CurveRendering
                         }
 
                         MouseArea {
@@ -910,7 +934,13 @@ Scope {
                                 if (mouse.button !== Qt.RightButton) return
                                 ccMenu.target = boxbutton.widgetId
                                 var p = mapToItem(ccMenu, mouse.x, mouse.y)
-                                ccMenu.openAt(p.x, p.y, [{ label: I18n.tr("Remove"), action: "remove", danger: true }])
+                                var items = []
+                                if (ControlCatalog.isResizable(boxbutton.widgetId)) {
+                                    if (ControlCatalog.widthOf(boxbutton.widgetId) > 1) items.push({ label: "Make Small", action: "small" })
+                                    else items.push({ label: "Make Wide", action: "wide" })
+                                }
+                                items.push({ label: I18n.tr("Remove"), action: "remove", danger: true })
+                                ccMenu.openAt(p.x, p.y, items)
                             }
 
                             DragHandler {
@@ -1015,7 +1045,8 @@ Scope {
                                 widgetId: wifiWidget.modelData.uid
                                 xPos: root.packedX(wifiWidget.widgetId)
                                 yPos: root.packedY(wifiWidget.widgetId)
-                                width: root.wifiGrowReady ? root.gridImplicitWidth : root.box*2+root.boxMargin
+                                readonly property int spanW: ControlCatalog.widthOf(wifiWidget.widgetId)
+                                width: root.wifiGrowReady ? root.gridImplicitWidth : root.box*spanW+root.boxMargin*(spanW-1)
                                 height: root.wifiGrowReady ? _wPanel.implicitHeight : root.box
                                 radius: root.wifiGrowReady ? 12 : 32
                                 hoverFx: !root.wifiOpened
@@ -1063,7 +1094,7 @@ Scope {
                                     }
 
                                     Item {
-                                        width: root.box*2+root.boxMargin
+                                        width: root.box*wifiWidget.spanW+root.boxMargin*(wifiWidget.spanW-1)
                                         height: root.box
                                         anchors.left: parent.left
                                         anchors.top: parent.top
@@ -1078,7 +1109,7 @@ Scope {
                                             height: 38
                                             radius: 19
                                             anchors.left: parent.left
-                                            anchors.leftMargin: 11
+                                            anchors.leftMargin: wifiWidget.spanW > 1 ? 11 : (root.box - 38) / 2
                                             anchors.verticalCenter: parent.verticalCenter
                                             color: root.wifiOn ? "#fff" : Qt.rgba(1,1,1,0.18)
                                             CFVI {
@@ -1090,6 +1121,7 @@ Scope {
                                             }
                                         }
                                         Column {
+                                            visible: wifiWidget.spanW > 1
                                             anchors.left: wifiCircle.right
                                             anchors.leftMargin: 9
                                             anchors.verticalCenter: parent.verticalCenter
@@ -1148,7 +1180,8 @@ Scope {
                                 widgetId: btWidget.modelData.uid
                                 xPos: root.packedX(btWidget.widgetId)
                                 yPos: root.packedY(btWidget.widgetId)
-                                width: root.btGrowReady ? root.gridImplicitWidth : root.box
+                                readonly property int spanW: ControlCatalog.widthOf(btWidget.widgetId)
+                                width: root.btGrowReady ? root.gridImplicitWidth : root.box*spanW+root.boxMargin*(spanW-1)
                                 height: root.btGrowReady ? _btPanel.implicitHeight : root.box
                                 radius: root.btGrowReady ? 12 : 32
                                 hoverFx: !root.btOpened
@@ -1203,7 +1236,7 @@ Scope {
                                     }
 
                                     Item {
-                                        width: root.box
+                                        width: root.box*btWidget.spanW+root.boxMargin*(btWidget.spanW-1)
                                         height: root.box
                                         anchors.left: parent.left
                                         anchors.top: parent.top
@@ -1220,7 +1253,10 @@ Scope {
                                         Behavior on opacity { NumberAnimation { duration: ShellMotion.fade(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.effectsCurve } }
                                     }
                                     CFClippingRect {
-                                        anchors.centerIn: parent
+                                        id: btCircle
+                                        anchors.left: parent.left
+                                        anchors.leftMargin: btWidget.spanW > 1 ? 11 : (root.box - 38) / 2
+                                        anchors.verticalCenter: parent.verticalCenter
                                         width: 38; height: 38; radius: 19
                                         color: btWidget.enabled ? "#fff" : Qt.rgba(1,1,1,0.18)
                                         Behavior on color { ColorAnimation { duration: ShellMotion.fade(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.effectsCurve } }
@@ -1230,6 +1266,37 @@ Scope {
                                             icon: "bluetooth/bluetooth.svg"
                                             color: btWidget.enabled ? Theme.accent : "#fff"
                                             Behavior on color { ColorAnimation { duration: ShellMotion.fade(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.effectsCurve } }
+                                        }
+                                    }
+                                    // wide: name + status, like the Wi-Fi tile
+                                    Column {
+                                        visible: btWidget.spanW > 1
+                                        anchors.left: btCircle.right
+                                        anchors.leftMargin: 9
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 1
+                                        readonly property var connected: {
+                                            var a = Bluetooth.defaultAdapter
+                                            if (!a || !a.devices) return null
+                                            var list = a.devices.values
+                                            for (var i = 0; i < list.length; i++) if (list[i].connected) return list[i]
+                                            return null
+                                        }
+                                        CFText {
+                                            text: "Bluetooth"
+                                            font.family: "SF Pro Text"
+                                            font.weight: Font.DemiBold
+                                            font.pixelSize: 13
+                                            color: btWidget.enabled ? "#1c1c1e" : Theme.ink(parent, false)
+                                        }
+                                        CFText {
+                                            text: !btWidget.btOn ? "Off" : (parent.connected ? parent.connected.name : "On")
+                                            font.family: "SF Pro Text"
+                                            font.weight: Font.DemiBold
+                                            font.pixelSize: 12
+                                            color: btWidget.enabled ? Qt.rgba(0,0,0,0.55) : Qt.rgba(1,1,1,0.55)
+                                            width: root.box * 2 + root.boxMargin - 11 - 38 - 9 - 14
+                                            elide: Text.ElideRight
                                         }
                                     }
                                     }
@@ -1815,37 +1882,94 @@ Scope {
                                 xPos: root.packedX(volumeWidget.widgetId)
                                 yPos: root.packedY(volumeWidget.widgetId)
                                 width: root.box*4+root.boxMargin*3
-                                height: root.box
+                                height: root.box*2+root.boxMargin
                                 radius: 26
                                 hoverFx: false
                                 hideCause: root.wifiOpened || root.wifiClosing || root.btOpened || root.btClosing || root.playerExpanded || root.playerClosing || root.themeOpened || root.themeClosing
 
-                                CFSlider {
-                                    autoHideHandle: true
-                                    glassBackdrop: ccBackdrop
+                                readonly property var sink: Pipewire.defaultAudioSink
+                                readonly property var source: Pipewire.defaultAudioSource
+
+                                Column {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 40
-                                    anchors.rightMargin: 40
-                                    value: Pipewire.defaultAudioSink ? Pipewire.defaultAudioSink.audio.volume : 0
-                                    onMoved: {
-                                        if (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) {
-                                            Pipewire.defaultAudioSink.audio.volume = value
+                                    anchors.topMargin: 4
+                                    anchors.bottomMargin: 4
+
+                                    // one row per device: mute button · slider · percentage
+                                    Repeater {
+                                        model: [
+                                            { dev: volumeWidget.sink,   mic: false },
+                                            { dev: volumeWidget.source, mic: true }
+                                        ]
+                                        delegate: Item {
+                                            id: audioRow
+                                            required property var modelData
+                                            readonly property var dev: audioRow.modelData.dev
+                                            readonly property bool isMic: audioRow.modelData.mic
+                                            readonly property bool ready: !!(audioRow.dev && audioRow.dev.audio)
+                                            readonly property bool muted: audioRow.ready && audioRow.dev.audio.muted
+                                            readonly property real vol: audioRow.ready ? audioRow.dev.audio.volume : 0
+                                            width: parent.width
+                                            height: (volumeWidget.height - 8) / 2
+                                            opacity: audioRow.ready ? 1 : 0.4
+
+                                            Rectangle {
+                                                id: muteBtn
+                                                anchors.left: parent.left
+                                                anchors.leftMargin: 8
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: root.box - 22
+                                                height: width
+                                                radius: width / 2
+                                                color: audioRow.muted ? "#ff453a" : Qt.rgba(1, 1, 1, muteArea.pressed ? 0.3 : 0.14)
+                                                Behavior on color { ColorAnimation { duration: 140 } }
+                                                CFVI {
+                                                    anchors.centerIn: parent
+                                                    size: 16
+                                                    icon: audioRow.isMic
+                                                        ? (audioRow.muted ? "notch/mic-off.svg" : "notch/mic.svg")
+                                                        : (audioRow.muted ? "volume/audio-volume-0.svg" : "volume/audio-volume-3.svg")
+                                                }
+                                                MouseArea {
+                                                    id: muteArea
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: if (audioRow.ready) audioRow.dev.audio.muted = !audioRow.dev.audio.muted
+                                                }
+                                            }
+
+                                            CFSlider {
+                                                autoHideHandle: true
+                                                glassBackdrop: ccBackdrop
+                                                anchors.left: muteBtn.right
+                                                anchors.leftMargin: 12
+                                                anchors.right: volPct.left
+                                                anchors.rightMargin: 8
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                height: parent.height
+                                                enabled: audioRow.ready
+                                                opacity: audioRow.muted ? 0.45 : 1
+                                                value: audioRow.vol
+                                                onMoved: {
+                                                    if (!audioRow.ready) return
+                                                    audioRow.dev.audio.volume = value
+                                                    if (audioRow.dev.audio.muted && value > 0) audioRow.dev.audio.muted = false
+                                                }
+                                            }
+
+                                            CFText {
+                                                id: volPct
+                                                anchors.right: parent.right
+                                                anchors.rightMargin: 16
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: 38
+                                                horizontalAlignment: Text.AlignRight
+                                                text: audioRow.muted ? "Muted" : Math.round(audioRow.vol * 100) + "%"
+                                                font.pixelSize: 11
+                                                color: "#fff"
+                                            }
                                         }
                                     }
-                                }
-                                CFVI {
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: 14
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    icon: "volume/audio-volume-1.svg"
-                                    size: 16
-                                }
-                                CFVI {
-                                    anchors.right: parent.right
-                                    anchors.rightMargin: 14
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    icon: "volume/audio-volume-3.svg"
-                                    size: 16
                                 }
                             }
                     }
@@ -2097,26 +2221,80 @@ Scope {
                                 widgetId: keepAwakeWidget.modelData.uid
                                 xPos: root.packedX(keepAwakeWidget.widgetId)
                                 yPos: root.packedY(keepAwakeWidget.widgetId)
-                                width: root.box
+                                width: root.box*4+root.boxMargin*3
                                 height: root.box
                                 radius: 32
+                                hoverFx: false
                                 hideCause: root.wifiOpened || root.wifiClosing || root.btOpened || root.btClosing || root.playerExpanded || root.playerClosing || root.themeOpened || root.themeClosing
-                                enabled: KeepAwake.enabled
-                                light: keepAwakeWidget.enabled ? "transparent" : root.glassRimColor
-                                rimStrength: keepAwakeWidget.enabled ? 0 : root.glassRimStrength
-                                color: keepAwakeWidget.enabled ? "#fff" : root.glassColor
-                                CFVI {
-                                    anchors.centerIn: parent
-                                    size: 26
-                                    icon: "notch/coffee.svg"
-                                    color: KeepAwake.enabled ? Theme.accent : "#fff"
+
+                                // slider stops: 5, 15, 30, 60 min, then no limit (full)
+                                function stopOf(mins) {
+                                    var i = KeepAwake.presets.indexOf(mins)
+                                    return i < 0 ? KeepAwake.presets.length - 1 : i
                                 }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    onClicked: KeepAwake.toggle()
-                                    onPressed: if (!root.subOpened) keepAwakeWidget.isPressed = true
-                                    onReleased: keepAwakeWidget.isPressed = false
-                                    onCanceled: keepAwakeWidget.isPressed = false
+                                function fmt(sec) {
+                                    var m = Math.floor(sec / 60), s2 = sec % 60
+                                    return m + ":" + (s2 < 10 ? "0" : "") + s2
+                                }
+
+                                Rectangle {
+                                    id: awakeToggle
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: root.box - 16
+                                    height: width
+                                    radius: width / 2
+                                    color: KeepAwake.enabled ? "#a2845e" : Qt.rgba(1, 1, 1, 0.12)
+                                    Behavior on color { ColorAnimation { duration: 160 } }
+                                    CFVI {
+                                        anchors.centerIn: parent
+                                        size: 20
+                                        icon: "notch/coffee.svg"
+                                        color: "#fff"
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (KeepAwake.enabled) KeepAwake.enabled = false
+                                            else KeepAwake.start(KeepAwake.minutes)
+                                        }
+                                    }
+                                }
+
+                                CFSlider {
+                                    id: awakeSlider
+                                    glassBackdrop: ccBackdrop
+                                    anchors.left: awakeToggle.right
+                                    anchors.leftMargin: 12
+                                    anchors.right: awakeLabel.left
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: parent.height
+                                    from: 0
+                                    to: KeepAwake.presets.length - 1
+                                    stepSize: 1
+                                    snapMode: Slider.SnapAlways
+                                    opacity: KeepAwake.enabled ? 1 : 0.5
+                                    value: keepAwakeWidget.stopOf(KeepAwake.minutes)
+                                    onMoved: KeepAwake.start(KeepAwake.presets[Math.round(value)])
+                                }
+
+                                CFText {
+                                    id: awakeLabel
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 16
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 44
+                                    horizontalAlignment: Text.AlignRight
+                                    text: {
+                                        if (!KeepAwake.enabled) return "Off"
+                                        if (KeepAwake.minutes === 0) return "∞"
+                                        return keepAwakeWidget.fmt(KeepAwake.remainingSec)
+                                    }
+                                    font.pixelSize: 12
+                                    color: "#fff"
                                 }
                             }
                     }
@@ -2132,27 +2310,80 @@ Scope {
                                 widgetId: nightShiftWidget.modelData.uid
                                 xPos: root.packedX(nightShiftWidget.widgetId)
                                 yPos: root.packedY(nightShiftWidget.widgetId)
-                                width: root.box
+                                width: root.box*4+root.boxMargin*3
                                 height: root.box
                                 radius: 32
+                                hoverFx: false
                                 hideCause: root.wifiOpened || root.wifiClosing || root.btOpened || root.btClosing || root.playerExpanded || root.playerClosing || root.themeOpened || root.themeClosing
-                                enabled: NightShift.enabled
-                                light: nightShiftWidget.enabled ? "transparent" : root.glassRimColor
-                                rimStrength: nightShiftWidget.enabled ? 0 : root.glassRimStrength
-                                color: nightShiftWidget.enabled ? "#fff" : root.glassColor
                                 opacity: NightShift.available ? 1 : 0.45
-                                CFVI {
-                                    anchors.centerIn: parent
-                                    size: 26
-                                    icon: "notch/sunset.svg"
-                                    color: NightShift.enabled ? Theme.accent : "#fff"
+
+                                // intensity 0..1  <->  6000K..2500K (warmer = stronger)
+                                function intensityOf(t) { return (NightShift.maxTemperature - t) / (NightShift.maxTemperature - NightShift.minTemperature) }
+                                function tempOf(v) { return NightShift.maxTemperature - v * (NightShift.maxTemperature - NightShift.minTemperature) }
+                                property real pendingTemp: NightShift.temperature
+
+                                // hyprsunset restarts on every temperature change, so only
+                                // apply once the slider has rested for a moment
+                                Timer {
+                                    id: nightApply
+                                    interval: 250
+                                    onTriggered: NightShift.setTemperature(nightShiftWidget.pendingTemp)
                                 }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    onClicked: NightShift.toggle()
-                                    onPressed: if (!root.subOpened) nightShiftWidget.isPressed = true
-                                    onReleased: nightShiftWidget.isPressed = false
-                                    onCanceled: nightShiftWidget.isPressed = false
+
+                                Rectangle {
+                                    id: nightToggle
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: root.box - 16
+                                    height: width
+                                    radius: width / 2
+                                    color: NightShift.enabled ? "#ff9f0a" : Qt.rgba(1, 1, 1, 0.12)
+                                    Behavior on color { ColorAnimation { duration: 160 } }
+                                    CFVI {
+                                        anchors.centerIn: parent
+                                        size: 20
+                                        icon: "notch/sunset.svg"
+                                        color: "#fff"
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: NightShift.toggle()
+                                    }
+                                }
+
+                                CFSlider {
+                                    autoHideHandle: true
+                                    glassBackdrop: ccBackdrop
+                                    anchors.left: nightToggle.right
+                                    anchors.leftMargin: 12
+                                    anchors.right: nightLabel.left
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: parent.height
+                                    from: 0
+                                    to: 1
+                                    enabled: NightShift.available
+                                    opacity: NightShift.enabled ? 1 : 0.5
+                                    value: nightShiftWidget.intensityOf(NightShift.temperature)
+                                    onMoved: {
+                                        nightShiftWidget.pendingTemp = nightShiftWidget.tempOf(value)
+                                        if (!NightShift.enabled) NightShift.enabled = true
+                                        nightApply.restart()
+                                    }
+                                }
+
+                                CFText {
+                                    id: nightLabel
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 16
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 44
+                                    horizontalAlignment: Text.AlignRight
+                                    text: NightShift.enabled ? Math.round(nightShiftWidget.intensityOf(nightShiftWidget.pendingTemp) * 100) + "%" : "Off"
+                                    font.pixelSize: 12
+                                    color: "#fff"
                                 }
                             }
                     }
@@ -2710,40 +2941,105 @@ Scope {
                             hideCause: root.wifiOpened || root.wifiClosing || root.btOpened || root.btClosing || root.playerExpanded || root.playerClosing || root.themeOpened || root.themeClosing
 
                             readonly property var mon: MonitorState.monitors.length > 0 ? MonitorState.monitors[0] : null
+                            // re-read the live scale each time the Control Center opens
+                            Component.onCompleted: MonitorState.refresh()
+                            readonly property real current: scaleWidget.mon ? (scaleWidget.mon.scale || 1) : 1
 
-                            CFSlider {
-                                autoHideHandle: true
-                                glassBackdrop: ccBackdrop
-                                anchors.fill: parent
-                                anchors.leftMargin: 42
-                                anchors.rightMargin: 46
-                                from: 0.75
-                                to: 2.0
-                                value: scaleWidget.mon ? (scaleWidget.mon.scale || 1) : 1
-                                onMoved: {
-                                    if (!scaleWidget.mon) return
+                            // Scales Hyprland accepts for this mode: the logical size
+                            // (pixels / scale) has to come out as whole numbers.
+                            readonly property var steps: {
+                                var cands = [0.75, 0.8, 1, 1.066667, 1.2, 1.25, 1.333333, 1.5, 1.6, 1.666667, 1.75, 2, 2.4, 2.5, 3]
+                                var w = scaleWidget.mon ? scaleWidget.mon.width : 1920
+                                var h = scaleWidget.mon ? scaleWidget.mon.height : 1080
+                                var out = []
+                                for (var i = 0; i < cands.length; i++) {
+                                    var lw = w / cands[i], lh = h / cands[i]
+                                    if (Math.abs(lw - Math.round(lw)) < 0.01 && Math.abs(lh - Math.round(lh)) < 0.01) out.push(cands[i])
+                                }
+                                if (out.length === 0) out = [1]
+                                return out
+                            }
+                            property real pending: -1
+                            readonly property real shown: scaleWidget.pending > 0 ? scaleWidget.pending : scaleWidget.current
+
+                            function indexOf(v) {
+                                var best = 0
+                                for (var i = 1; i < scaleWidget.steps.length; i++)
+                                    if (Math.abs(scaleWidget.steps[i] - v) < Math.abs(scaleWidget.steps[best] - v)) best = i
+                                return best
+                            }
+                            function step(dir) {
+                                var i = scaleWidget.indexOf(scaleWidget.shown) + dir
+                                if (i < 0 || i >= scaleWidget.steps.length) return
+                                scaleWidget.pending = scaleWidget.steps[i]
+                                scaleApply.restart()
+                            }
+
+                            // apply after clicks stop, so several steps can be taken at once
+                            Timer {
+                                id: scaleApply
+                                interval: 700
+                                onTriggered: {
+                                    var m = scaleWidget.mon
+                                    var v = scaleWidget.pending
+                                    scaleWidget.pending = -1
+                                    if (!m || v <= 0 || Math.abs(v - scaleWidget.current) < 0.001) return
                                     MonitorState.applyAndPersist({
-                                        output: scaleWidget.mon.name,
-                                        mode: scaleWidget.mon.width + "x" + scaleWidget.mon.height + "@" + (scaleWidget.mon.refreshRate || 60).toFixed(2),
-                                        position: scaleWidget.mon.x + "x" + scaleWidget.mon.y,
-                                        scale: value
+                                        output: m.name,
+                                        mode: m.width + "x" + m.height + "@" + (m.refreshRate || 60).toFixed(2),
+                                        position: m.x + "x" + m.y,
+                                        scale: v
                                     })
                                 }
                             }
+
                             CFVI {
+                                id: scaleIcon
                                 anchors.left: parent.left
-                                anchors.leftMargin: 14
+                                anchors.leftMargin: 16
                                 anchors.verticalCenter: parent.verticalCenter
                                 icon: "sun-small.svg"
-                                size: 14
+                                size: 16
                             }
                             CFText {
-                                anchors.right: parent.right
-                                anchors.rightMargin: 14
+                                anchors.left: scaleIcon.right
+                                anchors.leftMargin: 10
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: (scaleWidget.mon ? (scaleWidget.mon.scale || 1) : 1).toFixed(2)
-                                font.pixelSize: 11
-                                color: "#fff"
+                                text: "Display scale"
+                                font.pixelSize: 12
+                                color: "#ffffff"
+                                opacity: 0.8
+                            }
+
+                            Row {
+                                anchors.right: parent.right
+                                anchors.rightMargin: 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 6
+
+                                Rectangle {
+                                    width: root.box - 18; height: width; radius: width / 2
+                                    color: scaleMinus.pressed ? Qt.rgba(1,1,1,0.3) : Qt.rgba(1,1,1,0.14)
+                                    opacity: scaleWidget.indexOf(scaleWidget.shown) > 0 ? 1 : 0.35
+                                    CFText { anchors.centerIn: parent; text: "−"; font.pixelSize: 20; color: "#fff" }
+                                    MouseArea { id: scaleMinus; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: scaleWidget.step(-1) }
+                                }
+                                CFText {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 52
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: Math.round(scaleWidget.shown * 100) + "%"
+                                    font.pixelSize: 14
+                                    font.weight: Font.DemiBold
+                                    color: scaleWidget.pending > 0 ? "#ffd60a" : "#fff"
+                                }
+                                Rectangle {
+                                    width: root.box - 18; height: width; radius: width / 2
+                                    color: scalePlus.pressed ? Qt.rgba(1,1,1,0.3) : Qt.rgba(1,1,1,0.14)
+                                    opacity: scaleWidget.indexOf(scaleWidget.shown) < scaleWidget.steps.length - 1 ? 1 : 0.35
+                                    CFText { anchors.centerIn: parent; text: "+"; font.pixelSize: 20; color: "#fff" }
+                                    MouseArea { id: scalePlus; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: scaleWidget.step(1) }
+                                }
                             }
                         }
                     }
@@ -2848,7 +3144,7 @@ Scope {
                             widgetId: actionWidget.modelData.uid
                             xPos: root.packedX(actionWidget.widgetId)
                             yPos: root.packedY(actionWidget.widgetId)
-                            readonly property int spanW: actionWidget.info && actionWidget.info.w ? actionWidget.info.w : 1
+                            readonly property int spanW: ControlCatalog.widthOf(actionWidget.widgetId)
                             readonly property int spanH: actionWidget.info && actionWidget.info.h ? actionWidget.info.h : 1
                             width: root.box*spanW + root.boxMargin*(spanW-1)
                             height: root.box*spanH + root.boxMargin*(spanH-1)
@@ -2856,10 +3152,27 @@ Scope {
                             hideCause: root.wifiOpened || root.wifiClosing || root.btOpened || root.btClosing || root.playerExpanded || root.playerClosing || root.themeOpened || root.themeClosing
 
                             CFVI {
-                                anchors.centerIn: parent
+                                id: actionIcon
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: actionWidget.spanW > 1 ? 18 : (parent.width - width) / 2
                                 width: 20
                                 height: 20
                                 icon: actionWidget.info ? actionWidget.info.icon : "ai.svg"
+                            }
+                            // wide: show the control's name next to its icon
+                            CFText {
+                                visible: actionWidget.spanW > 1
+                                anchors.left: actionIcon.right
+                                anchors.leftMargin: 12
+                                anchors.right: parent.right
+                                anchors.rightMargin: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                elide: Text.ElideRight
+                                text: actionWidget.info ? actionWidget.info.title : ""
+                                font.family: "SF Pro Text"
+                                font.weight: Font.DemiBold
+                                font.pixelSize: 13
+                                color: "#fff"
                             }
                             MouseArea {
                                 anchors.fill: parent

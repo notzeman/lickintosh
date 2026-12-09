@@ -60,11 +60,16 @@ Singleton {
                 property bool showControlCenter: true
                 property bool showAI:            true
                 property bool showSpotlight:     true
-                property string clockFormat:  "ddd d MMM HH:mm"
+                property string clockFormat:  "ddd d MMM h:mm AP"
                 property int    barHeight:    30
                 // Order of the status icons on the right of the top bar.
                 // Drag an icon in the bar to reorder; saved here.
                 property list<var> statusOrder: ["btDevices", "volume", "battery", "bluetooth", "wifi", "spotlight", "controlCenter", "ai", "clock"]
+            }
+
+            property JsonObject network: JsonObject {
+                // turn the Wi-Fi radio off while a USB tether is connected
+                property bool wifiOffOnTether: false
             }
 
             property JsonObject general: JsonObject {
@@ -206,9 +211,13 @@ Singleton {
             property JsonObject session: JsonObject {
                 property bool focus: false
                 property bool keepAwake: false
+                // Keep Awake time limit in minutes; 0 = no limit
+                property int keepAwakeMinutes: 0
                 property bool gameMode: false
                 property bool nightShift: false
                 property int nightTemperature: 4000
+                // turn night light on every time the shell starts
+                property bool nightShiftAutostart: true
             }
 
             property JsonObject controlCenter: JsonObject {
@@ -298,6 +307,7 @@ Singleton {
     property double previousTimestamp: 0
     property double memTotalKb: 1
     property var topConsumers: []
+    property bool energySampling: false
     readonly property bool hasCollectedOnce: root.previousTimestamp > 0
 
     function formatMemory(mb) {
@@ -374,7 +384,7 @@ Singleton {
 
     Timer {
         interval: 3000
-        running: true
+        running: root.energySampling
         repeat: true
         onTriggered: {
             if (!_sampleProc.running) _sampleProc.running = true
@@ -383,7 +393,6 @@ Singleton {
 
     Component.onCompleted: {
         _memTotalProc.running = true
-        _sampleProc.running   = true
         _getProfileProc.running = true
     }
 }

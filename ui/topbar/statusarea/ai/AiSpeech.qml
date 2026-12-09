@@ -44,7 +44,7 @@ Item {
         interval: 25000
         repeat: false
         onTriggered: {
-            root._fail("Timeout : aucune étape n'a abouti en 25s (micro, whisper-cli, ou modèle). Vérifie manuellement en CLI : pw-record test.wav puis whisper-cli -m <modele> -f test.wav")
+            root._fail("Timeout: nothing finished within 25s (mic, whisper-cli or model). Check manually in a terminal: pw-record test.wav then whisper-cli -m <model> -f test.wav")
         }
     }
 
@@ -60,7 +60,7 @@ Item {
             if (root._tmpWav === "") return
             if (exitCode !== 0) {
                 var detail = recProc._stderrText.trim()
-                root._fail("pw-record a échoué (code " + exitCode + ")" + (detail !== "" ? " : " + detail.substring(0, 200) : " — vérifie que PipeWire tourne et que pw-record est installé") + ".")
+                root._fail("pw-record failed (code " + exitCode + ")" + (detail !== "" ? " : " + detail.substring(0, 200) : " — check that PipeWire is running and pw-record is installed") + ".")
                 return
             }
             checkWavProc.command = ["sh", "-c", "test -s '" + root._tmpWav + "' && echo ok || echo empty"]
@@ -75,7 +75,7 @@ Item {
         stdout: StdioCollector {
             onStreamFinished: {
                 if (text.trim() !== "ok") {
-                    root._fail("Aucun son enregistré (fichier vide). Vérifie que ton micro est bien détecté : pw-record --list-targets")
+                    root._fail("No sound recorded (empty file). Check that your mic is detected: pw-record --list-targets")
                     return
                 }
                 root._transcribe()
@@ -101,7 +101,7 @@ Item {
             onStreamFinished: {
                 var bin = text.trim().split("\n")[0]
                 if (bin === "") {
-                    root._fail("whisper-cpp introuvable dans le PATH. Vérifie ton installation Nix (environment.systemPackages).")
+                    root._fail("whisper-cpp not found in PATH. Check that it is installed.")
                     return
                 }
                 root._binCache = bin
@@ -133,7 +133,7 @@ Item {
             onStreamFinished: {
                 var p = text.trim()
                 if (p === "") {
-                    root._fail("Modèle whisper introuvable (nom attendu : ggml-" + AiConfig.whisperModel + ".bin). Télécharge-le avec : mkdir -p ~/.local/share/whisper.cpp && curl -L -o ~/.local/share/whisper.cpp/ggml-" + AiConfig.whisperModel + ".bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-" + AiConfig.whisperModel + ".bin")
+                    root._fail("Whisper model not found (expected name: ggml-" + AiConfig.whisperModel + ".bin). Download it with: mkdir -p ~/.local/share/whisper.cpp && curl -L -o ~/.local/share/whisper.cpp/ggml-" + AiConfig.whisperModel + ".bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-" + AiConfig.whisperModel + ".bin")
                     return
                 }
                 root._modelPath = p
@@ -179,7 +179,7 @@ Item {
             if (!root.transcribing) return
             if (exitCode !== 0) {
                 var detail = whisperProc._stderrText.trim()
-                root._fail("whisper-cli a échoué (code " + exitCode + ")" + (detail !== "" ? " : " + detail.substring(0, 200) : "") + ".")
+                root._fail("whisper-cli failed (code " + exitCode + ")" + (detail !== "" ? " : " + detail.substring(0, 200) : "") + ".")
                 return
             }
             readTxtProc.command = ["sh", "-c", "cat '" + root._tmpWav.replace(".wav", "") + ".txt' 2>/dev/null"]
@@ -200,7 +200,7 @@ Item {
                 cleanupProc.running = true
                 var meaningful = txt.replace(/[.\u2026\s]/g, "")
                 if (txt === "" || meaningful === "") {
-                    if (root.errorCallback) root.errorCallback("Aucune parole claire détectée (parle plus fort/près du micro, ou le modèle '" + AiConfig.whisperModel + "' est peut-être trop léger pour ce cas).")
+                    if (root.errorCallback) root.errorCallback("No clear speech detected (speak louder/closer to the mic, or the model '" + AiConfig.whisperModel + "' may be too small for this).")
                 } else {
                     if (root.resultCallback) root.resultCallback(txt)
                 }

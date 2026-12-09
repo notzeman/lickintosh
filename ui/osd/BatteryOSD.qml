@@ -14,7 +14,7 @@ Scope {
 
     property bool   _visible:     false
     property bool   _ready:       false
-    property string _deviceName:  "Batterie"
+    property string _deviceName:  "Battery"
     property real   _percentage:  0.0
     property bool   _isCharging:  false
 
@@ -43,7 +43,7 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 var dev = root._laptopBattery
-                root._deviceName  = dev ? (dev.model || "Batterie") : "Batterie"
+                root._deviceName  = dev ? (dev.model || "Battery") : "Battery"
                 root._percentage  = parseFloat(text.trim()) || (dev ? dev.percentage * 100 : 50)
                 root._trigger()
             }
@@ -105,7 +105,7 @@ Scope {
                          || dev.state === UPowerDeviceState.FullyCharged
         if (!root._ready) return
         if (!root._shouldNotify("laptop", pct, root._notifiedLevels, isCharging)) return
-        root._deviceName  = "Batterie"
+        root._deviceName  = "Battery"
         root._percentage  = pct * 100
         root._isCharging  = isCharging
         root._trigger()
@@ -128,7 +128,7 @@ Scope {
         function onStateChanged() {
             var dev = root._laptopBattery
             if (!dev || !root._ready) return
-            root._deviceName  = "Batterie"
+            root._deviceName  = "Battery"
             root._percentage  = dev.percentage * 100
             root._isCharging  = dev.state === UPowerDeviceState.Charging
                                  || dev.state === UPowerDeviceState.FullyCharged

@@ -71,14 +71,14 @@ function tokenize(input) {
             i++
             continue
         }
-        throw new Error("Caractère non reconnu : '" + c + "'")
+        throw new Error("Unrecognised character: '" + c + "'")
     }
     return tokens
 }
 
 function factorial(x) {
-    if (Math.floor(x) !== x || x < 0) throw new Error("La factorielle n'est définie que pour les entiers positifs")
-    if (x > 170) throw new Error("Nombre trop grand pour la factorielle")
+    if (Math.floor(x) !== x || x < 0) throw new Error("Factorial is only defined for non-negative integers")
+    if (x > 170) throw new Error("Number too large for factorial")
     var r = 1
     for (var i = 2; i <= x; i++) r *= i
     return r
@@ -110,7 +110,7 @@ function parse(tokens) {
             if (op === "*") {
                 left = left * right
             } else {
-                if (right === 0) throw new Error("Division par zéro")
+                if (right === 0) throw new Error("Division by zero")
                 left = left / right
             }
         }
@@ -153,12 +153,12 @@ function parse(tokens) {
 
     function parsePrimary() {
         var t = peek()
-        if (!t) throw new Error("Expression incomplète")
+        if (!t) throw new Error("Incomplete expression")
         if (t.type === "num") { next(); return t.value }
         if (isOp(t, "(")) {
             next()
             var v = parseExpression()
-            if (!isOp(peek(), ")")) throw new Error("Parenthèse fermante manquante")
+            if (!isOp(peek(), ")")) throw new Error("Missing closing parenthesis")
             next()
             return v
         }
@@ -168,7 +168,7 @@ function parse(tokens) {
                 next()
                 var args = [parseExpression()]
                 while (isOp(peek(), ",")) { next(); args.push(parseExpression()) }
-                if (!isOp(peek(), ")")) throw new Error("Parenthèse fermante manquante")
+                if (!isOp(peek(), ")")) throw new Error("Missing closing parenthesis")
                 next()
                 if (FUNCTIONS.hasOwnProperty(t.value)) return FUNCTIONS[t.value](args[0])
                 if (MULTI_FUNCTIONS.hasOwnProperty(t.value)) return MULTI_FUNCTIONS[t.value].apply(null, args)
@@ -176,21 +176,21 @@ function parse(tokens) {
             }
             if (CONSTANTS.hasOwnProperty(t.value)) return CONSTANTS[t.value]
             if (FUNCTIONS.hasOwnProperty(t.value) || MULTI_FUNCTIONS.hasOwnProperty(t.value)) {
-                throw new Error("'" + t.value + "' est une fonction, utilisez " + t.value + "(...)")
+                throw new Error("'" + t.value + "' is a function, use " + t.value + "(...)")
             }
             throw new Error("Symbole inconnu : '" + t.value + "'")
         }
-        throw new Error("Expression invalide près de '" + t.value + "'")
+        throw new Error("Invalid expression near '" + t.value + "'")
     }
 
     if (tokens.length === 0) throw new Error("Expression vide")
     var result = parseExpression()
-    if (pos < tokens.length) throw new Error("Caractères inattendus après l'expression : '" + tokens[pos].value + "'")
+    if (pos < tokens.length) throw new Error("Unexpected characters after the expression: '" + tokens[pos].value + "'")
     return result
 }
 
 function formatResult(n) {
-    if (typeof n !== "number" || isNaN(n)) throw new Error("Résultat indéfini")
+    if (typeof n !== "number" || isNaN(n)) throw new Error("Undefined result")
     if (!isFinite(n)) return n > 0 ? "∞" : "-∞"
     if (Number.isInteger(n) && Math.abs(n) < 1e15) return n.toString()
     var s = n.toPrecision(12)

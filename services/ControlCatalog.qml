@@ -38,29 +38,29 @@ Singleton {
     readonly property var items: ShellConfig.options.controlCenter.items
 
     readonly property var controls: [
-        { id: "wifiWidget",      title: I18n.tr("Wi-Fi"),         icon: "wifi/nm-signal-100-symbolic.svg", category: "connectivity", w: 2, h: 1, subtitle: I18n.tr("Network") },
+        { id: "wifiWidget",      title: I18n.tr("Wi-Fi"),         icon: "wifi/nm-signal-100-symbolic.svg", category: "connectivity", w: 2, h: 1, subtitle: I18n.tr("Network"), sizes: [1, 2] },
         { id: "musicWidget",     title: I18n.tr("Now Playing"),   icon: "music/play.svg",                  category: "media",        w: 2, h: 2, subtitle: I18n.tr("Not Playing") },
-        { id: "btWidget",        title: I18n.tr("Bluetooth"),     icon: "bluetooth/bluetooth.svg",         category: "connectivity", w: 1, h: 1, subtitle: "" },
+        { id: "btWidget",        title: I18n.tr("Bluetooth"),     icon: "bluetooth/bluetooth.svg",         category: "connectivity", w: 1, h: 1, subtitle: "", sizes: [1, 2] },
         { id: "adWidget",        title: I18n.tr("KDE Connect"),   icon: "devices/smartphone.svg",          category: "connectivity", w: 1, h: 1, subtitle: "" },
         { id: "focusWidget",     title: I18n.tr("Focus"),         icon: "dnd.svg",                         category: "focus",        w: 2, h: 1, subtitle: I18n.tr("Off") },
         { id: "stageWidget",     title: I18n.tr("Screenshot"),    icon: "screenshot/region.svg",           category: "screen",       w: 1, h: 1, subtitle: "" },
         { id: "shareWidget",     title: I18n.tr("Screen Share"),  icon: "screenshare.svg",                 category: "screen",       w: 1, h: 1, subtitle: "" },
         { id: "displayWidget",   title: I18n.tr("Display"),       icon: "sun-small.svg",                   category: "display",      w: 4, h: 1, subtitle: "" },
-        { id: "volumeWidget",    title: I18n.tr("Sound"),         icon: "volume/audio-volume-3.svg",       category: "media",        w: 4, h: 1, subtitle: "" },
+        { id: "volumeWidget",    title: I18n.tr("Sound"),         icon: "volume/audio-volume-3.svg",       category: "media",        w: 4, h: 2, subtitle: "" },
         { id: "darkWidget",      title: I18n.tr("Theme"),         icon: "settings/appearance.svg",         category: "display",      w: 2, h: 1, subtitle: "" },
         { id: "calcWidget",      title: I18n.tr("Calculator"),    icon: "calculator.svg",                  category: "utilities",    w: 1, h: 1, subtitle: "" },
         { id: "gameModeWidget",  title: I18n.tr("Game Mode"),     icon: "notch/zap.svg",                   category: "gaming",       w: 1, h: 1, subtitle: "" },
         { id: "timerWidget",     title: I18n.tr("Timer"),         icon: "notch/clock.svg",                 category: "utilities",    w: 1, h: 1, subtitle: "" },
         { id: "alarmWidget",     title: I18n.tr("Alarm"),         icon: "notch/bell.svg",                  category: "utilities",    w: 1, h: 1, subtitle: "" },
         { id: "stopwatchWidget", title: I18n.tr("Stopwatch"),     icon: "notch/watch.svg",                 category: "utilities",    w: 1, h: 1, subtitle: "" },
-        { id: "keepAwakeWidget", title: I18n.tr("Keep Awake"),    icon: "notch/coffee.svg",                category: "utilities",    w: 1, h: 1, subtitle: "" },
-        { id: "nightShiftWidget", title: I18n.tr("Night Shift"), icon: "notch/sunset.svg",                category: "display",      w: 1, h: 1, subtitle: "" },
+        { id: "keepAwakeWidget", title: I18n.tr("Keep Awake"),    icon: "notch/coffee.svg",                category: "utilities",    w: 4, h: 1, subtitle: "" },
+        { id: "nightShiftWidget", title: I18n.tr("Night Shift"), icon: "notch/sunset.svg",                category: "display",      w: 4, h: 1, subtitle: "" },
         { id: "scaleWidget",      title: I18n.tr("Display Scale"), icon: "sun-small.svg",                category: "display",      w: 4, h: 1, subtitle: "", action: "scale" },
-        { id: "aiWidget",         title: I18n.tr("Ask AI"),         icon: "ai.svg",                      category: "utilities",    w: 1, h: 1, subtitle: "", action: "ai" },
-        { id: "textifyWidget",    title: I18n.tr("Text Grab"),      icon: "notch/file-text.svg",         category: "utilities",    w: 1, h: 1, subtitle: "", action: "textify" },
-        { id: "jamesdspWidget",   title: I18n.tr("JamesDSP"),       icon: "volume/audio-volume-3.svg",   category: "media",        w: 1, h: 1, subtitle: "", action: "jamesdsp" },
+        { id: "aiWidget",         title: I18n.tr("Ask AI"),         icon: "ai.svg",                      category: "utilities",    w: 1, h: 1, subtitle: "", action: "ai", sizes: [1, 2] },
+        { id: "textifyWidget",    title: I18n.tr("Text Grab"),      icon: "notch/file-text.svg",         category: "utilities",    w: 1, h: 1, subtitle: "", action: "textify", sizes: [1, 2] },
+        { id: "jamesdspWidget",   title: I18n.tr("JamesDSP"),       icon: "volume/audio-volume-3.svg",   category: "media",        w: 1, h: 1, subtitle: "", action: "jamesdsp", sizes: [1, 2] },
         { id: "batteryWidget",    title: I18n.tr("Battery"),        icon: "notch/battery.svg",           category: "utilities",    w: 2, h: 1, subtitle: "", action: "battery" },
-        { id: "notificationsWidget", title: I18n.tr("Notifications"), icon: "notch/bell.svg",            category: "utilities",    w: 1, h: 1, subtitle: "", action: "notifications" },
+        { id: "notificationsWidget", title: I18n.tr("Notifications"), icon: "notch/bell.svg",            category: "utilities",    w: 1, h: 1, subtitle: "", action: "notifications", sizes: [1, 2] },
         { id: "netspeedWidget",   title: I18n.tr("Network Speed"),  icon: "settings/network.svg",        category: "connectivity", w: 2, h: 1, subtitle: "", action: "netspeed" }
     ]
 
@@ -132,7 +132,7 @@ Singleton {
         var pending = []
         for (var i = 0; i < root.items.length; i++) {
             var it = root.items[i]
-            var info = root.infoOf(it.type)
+            var info = root.shapeOf(it.uid, it.type)
             if (!info || it.uid === skipUid) continue
             var pos = saved[it.uid]
             if (pos && root.isFree(occupied, pos.x, pos.y, info.w, info.h)) {
@@ -152,6 +152,46 @@ Singleton {
             lastRow = Math.max(lastRow, spot.y + item.info.h - 1)
         }
         return { layout: layout, occupied: occupied, lastRow: lastRow }
+    }
+
+    // Width of a tile: a per-tile override (item.w) for resizable controls,
+    // otherwise the control's default.
+    function widthOf(uid) {
+        var type = root.typeOfUid(uid)
+        var info = root.infoOf(type)
+        if (!info) return 1
+        for (var i = 0; i < root.items.length; i++) {
+            var it = root.items[i]
+            if (it.uid === uid && it.w !== undefined && info.sizes && info.sizes.indexOf(it.w) !== -1) return it.w
+        }
+        return info.w
+    }
+
+    function shapeOf(uid, type) {
+        var info = root.infoOf(type)
+        if (!info) return null
+        var w = (uid && root.typeOfUid(uid) === type) ? root.widthOf(uid) : info.w
+        return { id: info.id, w: w, h: info.h }
+    }
+
+    function isResizable(uid) {
+        var info = root.infoOf(root.typeOfUid(uid))
+        return !!(info && info.sizes && info.sizes.length > 1)
+    }
+
+    function setWidth(uid, w) {
+        var layout = root.packedLayout
+        var list = []
+        for (var i = 0; i < root.items.length; i++) {
+            var it = root.items[i]
+            var pos = layout[it.uid]
+            var e = { uid: it.uid, type: it.type }
+            if (pos) { e.x = pos.xPos; e.y = pos.yPos }
+            var ww = it.uid === uid ? w : it.w
+            if (ww !== undefined) e.w = ww
+            list.push(e)
+        }
+        ShellConfig.options.controlCenter.items = list
     }
 
     function infoOf(type) {
@@ -212,7 +252,7 @@ Singleton {
     }
 
     function resolve(uid, type, fx, fy) {
-        var info = root.infoOf(type)
+        var info = root.shapeOf(uid, type)
         if (!info) return null
         var rest = root.build(root.currentSaved(), uid)
         var rows = Math.max(info.h, Math.min(root.maxRows, rest.lastRow + 1 + root.editExtraRows))
@@ -230,7 +270,7 @@ Singleton {
         var old = root.packedLayout[uid]
         var moves = {}
         for (var j = 0; j < colliders.length; j++) {
-            var ci = root.infoOf(root.typeOfUid(colliders[j]))
+            var ci = root.shapeOf(colliders[j], root.typeOfUid(colliders[j]))
             var orig = rest.layout[colliders[j]]
             var spot = null
             if (colliders.length === 1 && old && root.isFree(occupied, old.xPos, old.yPos, ci.w, ci.h)) spot = { x: old.xPos, y: old.yPos }
@@ -258,6 +298,11 @@ Singleton {
         return true
     }
 
+    function _keepW(it, e) {
+        if (it.w !== undefined) e.w = it.w
+        return e
+    }
+
     function place(uid, type, x, y, moves) {
         if (!root.infoOf(type)) return
         var layout = root.packedLayout
@@ -268,13 +313,13 @@ Singleton {
             var pos = layout[it.uid]
             if (it.uid === uid) {
                 existing = true
-                list.push({ uid: it.uid, type: it.type, x: x, y: y })
+                list.push(root._keepW(it, { uid: it.uid, type: it.type, x: x, y: y }))
             } else if (moves && moves[it.uid]) {
-                list.push({ uid: it.uid, type: it.type, x: moves[it.uid].x, y: moves[it.uid].y })
+                list.push(root._keepW(it, { uid: it.uid, type: it.type, x: moves[it.uid].x, y: moves[it.uid].y }))
             } else if (pos) {
-                list.push({ uid: it.uid, type: it.type, x: pos.xPos, y: pos.yPos })
+                list.push(root._keepW(it, { uid: it.uid, type: it.type, x: pos.xPos, y: pos.yPos }))
             } else {
-                list.push({ uid: it.uid, type: it.type })
+                list.push(root._keepW(it, { uid: it.uid, type: it.type }))
             }
         }
         if (!existing) list.push({ uid: type + "_" + Date.now(), type: type, x: x, y: y })
@@ -297,7 +342,7 @@ Singleton {
             var it = root.items[i]
             if (it.uid === uid) continue
             var pos = layout[it.uid]
-            list.push(pos ? { uid: it.uid, type: it.type, x: pos.xPos, y: pos.yPos } : { uid: it.uid, type: it.type })
+            list.push(root._keepW(it, pos ? { uid: it.uid, type: it.type, x: pos.xPos, y: pos.yPos } : { uid: it.uid, type: it.type }))
         }
         root.leaving = root.leaving.concat([{ uid: uid, type: type }])
         leaveTimer.restart()

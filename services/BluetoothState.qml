@@ -128,9 +128,9 @@ Singleton {
     function statusText(dev) {
         if (!dev) return ""
         if (root.isConnecting(dev))    return "Connexion…"
-        if (root.isDisconnecting(dev)) return "Déconnexion…"
+        if (root.isDisconnecting(dev)) return "Disconnecting…"
         if (dev.pairing)               return "Appairage…"
-        return dev.connected ? "Connecté" : (dev.paired ? "Appairé" : "Non appairé")
+        return dev.connected ? "Connected" : (dev.paired ? "Paired" : "Not paired")
     }
 
     function batteryPercent(dev) {

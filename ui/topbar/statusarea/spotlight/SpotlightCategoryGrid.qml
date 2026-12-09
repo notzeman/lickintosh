@@ -82,7 +82,7 @@ Item {
                 id: pillRow
                 spacing: 6
 
-                Pill { label: "Tout"; active: root.activeCategory === ""; onClicked: root.activeCategory = "" }
+                Pill { label: "All"; active: root.activeCategory === ""; onClicked: root.activeCategory = "" }
 
                 Repeater {
                     model: root.availableCategories

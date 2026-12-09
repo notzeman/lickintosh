@@ -9,6 +9,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.components.glass
 import qs.services
+import qs.components
 import "SpotlightEmojiData.js" as EmojiData
 import "SpotlightCalc.js" as Calc
 
@@ -31,7 +32,8 @@ Scope {
         if (LauncherState.pendingAction === "" || !spotlightLoader.item) return
         var a = LauncherState.pendingAction
         LauncherState.pendingAction = ""
-        spotlightLoader.item.clickAction(a)
+        if (a === "__split") spotlightLoader.item.showSplit()
+        else spotlightLoader.item.clickAction(a)
     }
 
     GlobalShortcut {
@@ -53,6 +55,29 @@ Scope {
         description: "Open the wallpaper picker"
         onPressed: {
             LauncherState.pendingAction = "wallpapers"
+            if (!root.opened) root.openRequested()
+            else root.applyPending()
+        }
+    }
+
+    // Super+Alt+Space (Hyprland: quickshell:launcher-split) -> launcher with the
+    // quick-mode buttons (Apps / Files / Commands / Clipboard) shown.
+    GlobalShortcut {
+        name: "launcher-split"
+        description: "Open the launcher in split view"
+        onPressed: {
+            LauncherState.pendingAction = "__split"
+            if (!root.opened) root.openRequested()
+            else root.applyPending()
+        }
+    }
+
+    // Ctrl+Super+V (Hyprland: quickshell:clipboard) -> clipboard history.
+    GlobalShortcut {
+        name: "clipboard"
+        description: "Open clipboard history"
+        onPressed: {
+            LauncherState.pendingAction = "clipboard"
             if (!root.opened) root.openRequested()
             else root.applyPending()
         }
@@ -174,7 +199,7 @@ Scope {
                 var isVideo = /\.(mp4|webm|mkv|mov)$/i.test(p)
                 var thumb = parts.length > 1 ? parts[1] : ""
                 if (!isVideo && thumb === "") missing = true
-                out.push({ title: p.split("/").pop(), description: "Prefix: >~ ou >wall | Fond d'écran", path: p, thumb: thumb, isWallpaper: true, isVideo: isVideo })
+                out.push({ title: p.split("/").pop(), description: "Prefix: >~ or >wall | Wallpaper", path: p, thumb: thumb, isWallpaper: true, isVideo: isVideo })
             }
 
             var signature = JSON.stringify(out)
@@ -248,6 +273,7 @@ Scope {
             root._spotlightLoaded = true
             if (wasLoaded) { spotlightLoader.item.reopen(); root.applyPending() }
             RecentFiles.refresh()
+            OmarchyMenu.refresh()
             root.refreshClipHistory()
             root.refreshUserActions()
             root.refreshWallpaperList()
@@ -291,13 +317,13 @@ Scope {
             "exec > \"$HOME/.cache/quickshell/spotlight_lens_debug.log\" 2>&1\n" +
             "echo \"=== $(date) ===\"\n" +
             "sleep 0.5\n" +
-            "echo \"lancement de slurp...\"\n" +
+            "echo \"starting slurp...\"\n" +
             "geom=$(slurp)\n" +
             "echo \"resultat slurp: [$geom]\"\n" +
-            "if [ -z \"$geom\" ]; then echo \"slurp annule ou echoue\"; exit 1; fi\n" +
+            "if [ -z \"$geom\" ]; then echo \"slurp cancelled or failed\"; exit 1; fi\n" +
             "grim -g \"$geom\" /tmp/lens.png\n" +
             "echo \"code retour grim: $?\"\n" +
-            "if [ ! -s /tmp/lens.png ]; then echo \"capture manquante ou vide\"; exit 1; fi\n" +
+            "if [ ! -s /tmp/lens.png ]; then echo \"capture missing or empty\"; exit 1; fi\n" +
             "echo \"upload vers uguu.se...\"\n" +
             "response=$(curl -sS --max-time 20 -F \"files[]=@/tmp/lens.png\" https://uguu.se/upload)\n" +
             "echo \"code retour curl: $?\"\n" +
@@ -381,21 +407,21 @@ Scope {
     }
 
     readonly property var systemActions: [
-        { title: "Screenshot région",    description: "Prefix: > | Capture zone",             cmd: "sleep 0.5 && grim -g \"$(slurp)\" ~/Pictures/Screenshots/$(date +%Y%m%d_%H%M%S).png", icon: "screenshot/region.svg",  keywords: ["screenshot", "capture", "zone", "region"], instantClose: true },
-        { title: "Screenshot écran",     description: "Prefix: > | Capture totale",           cmd: "sleep 0.5 && grim ~/Pictures/Screenshots/$(date +%Y%m%d_%H%M%S).png", icon: "screenshot/monitor.svg", keywords: ["screenshot", "capture", "ecran", "screen", "full"], instantClose: true },
-        { title: "Screenshot fenêtre",   description: "Prefix: > | Capture fenêtre active",   cmd: "sleep 0.5 && geom=$(hyprctl activewindow -j | jq -r '\"\\(.at[0]),\\(.at[1]) \\(.size[0])x\\(.size[1])\"'); grim -g \"$geom\" ~/Pictures/Screenshots/$(date +%Y%m%d_%H%M%S).png", icon: "screenshot/monitor.svg", keywords: ["screenshot", "capture", "fenetre", "window", "active"], instantClose: true },
-        { title: "Sélecteur de couleur", description: "Prefix: > | Copier une couleur (hex)", cmd: "sleep 0.5 && hyprpicker -a", icon: "color-picker", keywords: ["color", "couleur", "picker", "hex", "pipette"], instantClose: true },
-        { title: "Google Lens",          description: "Prefix: > | Recherche visuelle",       cmd: "~/.cache/quickshell/spotlight_lens.sh", icon: "search.svg", keywords: ["lens", "image", "visuelle"], instantClose: true },
-        { title: "Lock",                 description: "Prefix: > | Verrouiller",              cmd: "hyprlock", icon: "lock.svg", keywords: ["lock", "verrouiller", "verrou"] },
-        { title: "Sleep",                description: "Prefix: > | Veille",                   cmd: "systemctl suspend", icon: "indicator.svg", keywords: ["sleep", "veille", "suspend"] },
-        { title: "Hibernate",            description: "Prefix: > | Veille prolongée",         cmd: "systemctl hibernate", icon: "system-suspend-hibernate", keywords: ["hibernate", "hiberner", "veille prolongee"] },
-        { title: "Reboot",               description: "Prefix: > | Redémarrer (fermeture propre des apps)", cmd: "hyprshutdown -t 'Redémarrage...' --post-cmd 'systemctl reboot'", icon: "arrow-counterclockwise.svg", keywords: ["reboot", "redemarrer", "restart"], powerAction: "reboot" },
-        { title: "Redémarrer vers le BIOS", description: "Prefix: > | Reboot vers le firmware/UEFI (fermeture propre des apps)", cmd: "hyprshutdown -t 'Redémarrage vers le BIOS...' --post-cmd 'systemctl reboot --firmware-setup'", icon: "system-reboot", keywords: ["bios", "uefi", "firmware", "reboot"], powerAction: "bios" },
-        { title: "Shutdown",             description: "Prefix: > | Éteindre (fermeture propre des apps)",   cmd: "hyprshutdown -t 'Extinction...' --post-cmd 'systemctl poweroff'", icon: "system-shutdown", keywords: ["shutdown", "eteindre", "poweroff", "arret"], powerAction: "poweroff" },
-        { title: "Déconnexion",          description: "Prefix: > | Quitter la session (fermeture propre des apps)", cmd: "hyprshutdown -t 'Déconnexion...'", icon: "system-log-out", keywords: ["logout", "deconnexion", "exit", "session"], powerAction: "logout" },
-        { title: "Vider le presse-papier", description: "Prefix: > | Efface tout l'historique", cmd: "rm -rf ~/.cache/quickshell/spotlight_clip/*", icon: "edit-clear-all", keywords: ["wipe", "vider", "clipboard", "presse-papier", "clear"] },
-        { title: "Fond d'écran aléatoire", description: "Prefix: > | Change le fond d'écran au hasard", icon: "media-playlist-shuffle", randomWallpaper: true, keywords: ["random", "aleatoire", "wallpaper", "hasard", "wall"] },
-        { title: "Réindexer les fichiers", description: "Prefix: > | Actualiser l'index de recherche", icon: "view-refresh", reindex: true, keywords: ["reindex", "index", "actualiser", "refresh"] }
+        { title: "Screenshot region",    description: "Prefix: > | Capture an area",             cmd: "sleep 0.5 && grim -g \"$(slurp)\" ~/Pictures/Screenshots/$(date +%Y%m%d_%H%M%S).png", icon: "screenshot/region.svg",  keywords: ["screenshot", "capture", "zone", "region"], instantClose: true },
+        { title: "Screenshot screen",     description: "Prefix: > | Capture the whole screen",           cmd: "sleep 0.5 && grim ~/Pictures/Screenshots/$(date +%Y%m%d_%H%M%S).png", icon: "screenshot/monitor.svg", keywords: ["screenshot", "capture", "ecran", "screen", "full"], instantClose: true },
+        { title: "Screenshot window",   description: "Prefix: > | Capture the active window",   cmd: "sleep 0.5 && geom=$(hyprctl activewindow -j | jq -r '\"\\(.at[0]),\\(.at[1]) \\(.size[0])x\\(.size[1])\"'); grim -g \"$geom\" ~/Pictures/Screenshots/$(date +%Y%m%d_%H%M%S).png", icon: "screenshot/monitor.svg", keywords: ["screenshot", "capture", "fenetre", "window", "active"], instantClose: true },
+        { title: "Colour picker", description: "Prefix: > | Copy a colour (hex)", cmd: "sleep 0.5 && hyprpicker -a", icon: "color-picker", keywords: ["color", "couleur", "picker", "hex", "pipette"], instantClose: true },
+        { title: "Google Lens",          description: "Prefix: > | Visual search",       cmd: "~/.cache/quickshell/spotlight_lens.sh", icon: "search.svg", keywords: ["lens", "image", "visuelle"], instantClose: true },
+        { title: "Lock",                 description: "Prefix: > | Lock the screen",              cmd: "hyprlock", icon: "lock.svg", keywords: ["lock", "verrouiller", "verrou"] },
+        { title: "Sleep",                description: "Prefix: > | Sleep",                   cmd: "systemctl suspend", icon: "indicator.svg", keywords: ["sleep", "veille", "suspend"] },
+        { title: "Hibernate",            description: "Prefix: > | Hibernate",         cmd: "systemctl hibernate", icon: "system-suspend-hibernate", keywords: ["hibernate", "hiberner", "veille prolongee"] },
+        { title: "Reboot",               description: "Prefix: > | Restart (closes apps cleanly)", cmd: "hyprshutdown -t 'Restarting...' --post-cmd 'systemctl reboot'", icon: "arrow-counterclockwise.svg", keywords: ["reboot", "redemarrer", "restart"], powerAction: "reboot" },
+        { title: "Restart to BIOS", description: "Prefix: > | Reboot to firmware/UEFI (closes apps cleanly)", cmd: "hyprshutdown -t 'Restarting to BIOS...' --post-cmd 'systemctl reboot --firmware-setup'", icon: "system-reboot", keywords: ["bios", "uefi", "firmware", "reboot"], powerAction: "bios" },
+        { title: "Shutdown",             description: "Prefix: > | Shut down (closes apps cleanly)",   cmd: "hyprshutdown -t 'Shutting down...' --post-cmd 'systemctl poweroff'", icon: "system-shutdown", keywords: ["shutdown", "eteindre", "poweroff", "arret"], powerAction: "poweroff" },
+        { title: "Log out",          description: "Prefix: > | Log out (closes apps cleanly)", cmd: "hyprshutdown -t 'Logging out...'", icon: "system-log-out", keywords: ["logout", "deconnexion", "exit", "session"], powerAction: "logout" },
+        { title: "Clear clipboard", description: "Prefix: > | Erase all clipboard history", cmd: "rm -rf ~/.cache/quickshell/spotlight_clip/*", icon: "edit-clear-all", keywords: ["wipe", "vider", "clipboard", "presse-papier", "clear"] },
+        { title: "Random wallpaper", description: "Prefix: > | Pick a random wallpaper", icon: "media-playlist-shuffle", randomWallpaper: true, keywords: ["random", "aleatoire", "wallpaper", "hasard", "wall"] },
+        { title: "Reindex files", description: "Prefix: > | Refresh the search index", icon: "view-refresh", reindex: true, keywords: ["reindex", "index", "actualiser", "refresh"] }
     ]
 
     property var userActions: []
@@ -462,46 +488,46 @@ Scope {
     }
 
     readonly property var appCategoryOrder: [
-        "Réseaux sociaux", "Internet", "Bureautique", "Finance", "Développement",
-        "Graphisme", "Audio", "Vidéo", "Jeux", "Éducation", "Science",
-        "Système", "Utilitaires", "Accessibilité", "Autres"
+        "Social", "Internet", "Office", "Finance", "Development",
+        "Graphisme", "Audio", "Video", "Jeux", "Education", "Science",
+        "System", "Utilitaires", "Accessibility", "Autres"
     ]
 
     function categoryForApp(entry) {
         var cats = (entry.categories || []).map(function(c) { return c.toLowerCase() })
         function has(list) { for (var i = 0; i < list.length; i++) if (cats.indexOf(list[i]) !== -1) return true; return false }
-        if (has(["chat", "instantmessaging"])) return "Réseaux sociaux"
+        if (has(["chat", "instantmessaging"])) return "Social"
         if (has(["network", "webbrowser", "email", "filetransfer", "videoconference"])) return "Internet"
         if (has(["finance"])) return "Finance"
-        if (has(["office"])) return "Bureautique"
-        if (has(["development"])) return "Développement"
+        if (has(["office"])) return "Office"
+        if (has(["development"])) return "Development"
         if (has(["graphics", "photography"])) return "Graphisme"
         if (has(["audio"])) return "Audio"
-        if (has(["video", "audiovideo"])) return "Vidéo"
+        if (has(["video", "audiovideo"])) return "Video"
         if (has(["game"])) return "Jeux"
-        if (has(["education"])) return "Éducation"
+        if (has(["education"])) return "Education"
         if (has(["science"])) return "Science"
-        if (has(["settings", "system"])) return "Système"
-        if (has(["accessibility"])) return "Accessibilité"
+        if (has(["settings", "system"])) return "System"
+        if (has(["accessibility"])) return "Accessibility"
         if (has(["utility"])) return "Utilitaires"
         return "Autres"
     }
 
     readonly property var fileCategoryOrder: [
-        "PDF", "Word", "Tableurs", "Présentations", "Texte", "Markdown",
-        "Web", "Code", "Scripts", "Configuration", "Données", "Bases de données",
-        "Images", "Images RAW", "Vidéos", "Audio", "Polices",
-        "Archives", "Exécutables", "Disques & ISO", "Livres numériques",
-        "Modèles 3D", "CAO", "SIG & Cartes", "Certificats & Clés",
+        "PDF", "Word", "Spreadsheets", "Presentations", "Text", "Markdown",
+        "Web", "Code", "Scripts", "Configuration", "Data", "Databases",
+        "Images", "Images RAW", "Videos", "Audio", "Polices",
+        "Archives", "Executables", "Disques & ISO", "E-books",
+        "3D models", "CAO", "SIG & Cartes", "Certificates & Keys",
         "Jeux & ROM", "IA & Machine Learning", "Torrents", "Autres"
     ]
 
     readonly property var fileCategoryMap: ({
         pdf: "PDF", xps: "PDF", oxps: "PDF",
         doc: "Word", docx: "Word", docm: "Word", odt: "Word", ott: "Word", rtf: "Word", wpd: "Word", pages: "Word",
-        xls: "Tableurs", xlsx: "Tableurs", xlsm: "Tableurs", xlsb: "Tableurs", ods: "Tableurs", ots: "Tableurs", csv: "Tableurs", tsv: "Tableurs", numbers: "Tableurs", gnumeric: "Tableurs",
-        ppt: "Présentations", pptx: "Présentations", pptm: "Présentations", odp: "Présentations", key: "Présentations", gslides: "Présentations",
-        txt: "Texte", log: "Texte", nfo: "Texte", readme: "Texte",
+        xls: "Spreadsheets", xlsx: "Spreadsheets", xlsm: "Spreadsheets", xlsb: "Spreadsheets", ods: "Spreadsheets", ots: "Spreadsheets", csv: "Spreadsheets", tsv: "Spreadsheets", numbers: "Spreadsheets", gnumeric: "Spreadsheets",
+        ppt: "Presentations", pptx: "Presentations", pptm: "Presentations", odp: "Presentations", key: "Presentations", gslides: "Presentations",
+        txt: "Text", log: "Text", nfo: "Text", readme: "Text",
         md: "Markdown", markdown: "Markdown", mkd: "Markdown", rst: "Markdown", adoc: "Markdown", asciidoc: "Markdown", org: "Markdown",
         html: "Web", htm: "Web", xhtml: "Web", css: "Web", scss: "Web", sass: "Web", less: "Web", vue: "Web", svelte: "Web", astro: "Web",
         js: "Code", mjs: "Code", cjs: "Code", jsx: "Code", ts: "Code", tsx: "Code",
@@ -517,19 +543,19 @@ Scope {
         toml: "Configuration", ini: "Configuration", conf: "Configuration", cfg: "Configuration", config: "Configuration",
         nix: "Configuration", env: "Configuration", properties: "Configuration", plist: "Configuration",
         gitignore: "Configuration", gitattributes: "Configuration", dockerignore: "Configuration", editorconfig: "Configuration",
-        xml: "Données", jsonl: "Données", ndjson: "Données", parquet: "Données", orc: "Données", avro: "Données",
-        arrow: "Données", feather: "Données", xsd: "Données", dtd: "Données", rdf: "Données", ttl: "Données",
-        db: "Bases de données", sqlite: "Bases de données", sqlite3: "Bases de données", mdb: "Bases de données",
-        accdb: "Bases de données", mdf: "Bases de données", ldf: "Bases de données", bak: "Bases de données",
-        dbf: "Bases de données", dump: "Bases de données", rdb: "Bases de données", sql: "Bases de données",
+        xml: "Data", jsonl: "Data", ndjson: "Data", parquet: "Data", orc: "Data", avro: "Data",
+        arrow: "Data", feather: "Data", xsd: "Data", dtd: "Data", rdf: "Data", ttl: "Data",
+        db: "Databases", sqlite: "Databases", sqlite3: "Databases", mdb: "Databases",
+        accdb: "Databases", mdf: "Databases", ldf: "Databases", bak: "Databases",
+        dbf: "Databases", dump: "Databases", rdb: "Databases", sql: "Databases",
         png: "Images", jpg: "Images", jpeg: "Images", jfif: "Images", gif: "Images", bmp: "Images",
         webp: "Images", avif: "Images", heic: "Images", heif: "Images", tiff: "Images", tif: "Images",
         ico: "Images", svg: "Images", svgz: "Images", psd: "Images", xcf: "Images", kra: "Images", ora: "Images",
         raw: "Images RAW", cr2: "Images RAW", cr3: "Images RAW", nef: "Images RAW", arw: "Images RAW",
         dng: "Images RAW", orf: "Images RAW", rw2: "Images RAW", raf: "Images RAW", pef: "Images RAW", srw: "Images RAW",
-        mp4: "Vidéos", m4v: "Vidéos", mkv: "Vidéos", webm: "Vidéos", avi: "Vidéos", mov: "Vidéos", qt: "Vidéos",
-        wmv: "Vidéos", asf: "Vidéos", mpg: "Vidéos", mpeg: "Vidéos", mts: "Vidéos", m2ts: "Vidéos", mxf: "Vidéos",
-        vob: "Vidéos", ogv: "Vidéos", flv: "Vidéos", f4v: "Vidéos", "3gp": "Vidéos", "3g2": "Vidéos", rm: "Vidéos", rmvb: "Vidéos", divx: "Vidéos",
+        mp4: "Videos", m4v: "Videos", mkv: "Videos", webm: "Videos", avi: "Videos", mov: "Videos", qt: "Videos",
+        wmv: "Videos", asf: "Videos", mpg: "Videos", mpeg: "Videos", mts: "Videos", m2ts: "Videos", mxf: "Videos",
+        vob: "Videos", ogv: "Videos", flv: "Videos", f4v: "Videos", "3gp": "Videos", "3g2": "Videos", rm: "Videos", rmvb: "Videos", divx: "Videos",
         mp3: "Audio", wav: "Audio", wave: "Audio", aiff: "Audio", aif: "Audio", flac: "Audio", alac: "Audio",
         m4a: "Audio", aac: "Audio", ac3: "Audio", ogg: "Audio", oga: "Audio", opus: "Audio", wma: "Audio",
         amr: "Audio", ape: "Audio", mid: "Audio", midi: "Audio",
@@ -538,24 +564,24 @@ Scope {
         zip: "Archives", zipx: "Archives", rar: "Archives", "7z": "Archives", tar: "Archives", gz: "Archives",
         tgz: "Archives", bz2: "Archives", xz: "Archives", zst: "Archives", lz4: "Archives", cab: "Archives",
         arj: "Archives", ace: "Archives", lzh: "Archives", lha: "Archives",
-        exe: "Exécutables", msi: "Exécutables", msix: "Exécutables", appx: "Exécutables", deb: "Exécutables",
-        rpm: "Exécutables", appimage: "Exécutables", pkg: "Exécutables", apk: "Exécutables", aab: "Exécutables",
-        ipa: "Exécutables", bin: "Exécutables", run: "Exécutables", com: "Exécutables",
+        exe: "Executables", msi: "Executables", msix: "Executables", appx: "Executables", deb: "Executables",
+        rpm: "Executables", appimage: "Executables", pkg: "Executables", apk: "Executables", aab: "Executables",
+        ipa: "Executables", bin: "Executables", run: "Executables", com: "Executables",
         iso: "Disques & ISO", dmg: "Disques & ISO", vhd: "Disques & ISO", vhdx: "Disques & ISO", vdi: "Disques & ISO",
         vmdk: "Disques & ISO", qcow: "Disques & ISO", qcow2: "Disques & ISO", cue: "Disques & ISO", nrg: "Disques & ISO", toast: "Disques & ISO",
-        epub: "Livres numériques", mobi: "Livres numériques", azw: "Livres numériques", azw3: "Livres numériques",
-        fb2: "Livres numériques", cbz: "Livres numériques", cbr: "Livres numériques", cb7: "Livres numériques",
-        cbt: "Livres numériques", chm: "Livres numériques", djvu: "Livres numériques", djv: "Livres numériques",
-        obj: "Modèles 3D", fbx: "Modèles 3D", gltf: "Modèles 3D", glb: "Modèles 3D", dae: "Modèles 3D",
-        blend: "Modèles 3D", "3ds": "Modèles 3D", "3dm": "Modèles 3D", stl: "Modèles 3D", ply: "Modèles 3D",
-        usd: "Modèles 3D", usdz: "Modèles 3D", max: "Modèles 3D", c4d: "Modèles 3D",
+        epub: "E-books", mobi: "E-books", azw: "E-books", azw3: "E-books",
+        fb2: "E-books", cbz: "E-books", cbr: "E-books", cb7: "E-books",
+        cbt: "E-books", chm: "E-books", djvu: "E-books", djv: "E-books",
+        obj: "3D models", fbx: "3D models", gltf: "3D models", glb: "3D models", dae: "3D models",
+        blend: "3D models", "3ds": "3D models", "3dm": "3D models", stl: "3D models", ply: "3D models",
+        usd: "3D models", usdz: "3D models", max: "3D models", c4d: "3D models",
         dwg: "CAO", dxf: "CAO", dwf: "CAO", dgn: "CAO", step: "CAO", stp: "CAO", iges: "CAO", igs: "CAO",
         sldprt: "CAO", sldasm: "CAO", ipt: "CAO", iam: "CAO",
         shp: "SIG & Cartes", shx: "SIG & Cartes", gpx: "SIG & Cartes", kml: "SIG & Cartes", kmz: "SIG & Cartes",
         geojson: "SIG & Cartes", gpkg: "SIG & Cartes", mbtiles: "SIG & Cartes",
-        pem: "Certificats & Clés", crt: "Certificats & Clés", cer: "Certificats & Clés", der: "Certificats & Clés",
-        gpg: "Certificats & Clés", asc: "Certificats & Clés", pfx: "Certificats & Clés", p12: "Certificats & Clés",
-        csr: "Certificats & Clés", jks: "Certificats & Clés", ppk: "Certificats & Clés",
+        pem: "Certificates & Keys", crt: "Certificates & Keys", cer: "Certificates & Keys", der: "Certificates & Keys",
+        gpg: "Certificates & Keys", asc: "Certificates & Keys", pfx: "Certificates & Keys", p12: "Certificates & Keys",
+        csr: "Certificates & Keys", jks: "Certificates & Keys", ppk: "Certificates & Keys",
         nes: "Jeux & ROM", sfc: "Jeux & ROM", smc: "Jeux & ROM", gba: "Jeux & ROM", gbc: "Jeux & ROM", gb: "Jeux & ROM",
         nds: "Jeux & ROM", n64: "Jeux & ROM", z64: "Jeux & ROM", unity: "Jeux & ROM", unitypackage: "Jeux & ROM",
         uasset: "Jeux & ROM", umap: "Jeux & ROM", godot: "Jeux & ROM", pck: "Jeux & ROM",
@@ -599,7 +625,7 @@ Scope {
     Process { id: shellExecProc; command: ["true"] }
 
     function runShellCommand(cmd) {
-        var script = "#!/usr/bin/env bash\n" + cmd + "\nstatus=$?\necho\nif [ $status -eq 0 ]; then echo '[terminé]'; else echo \"[erreur, code $status]\"; fi\nread -p 'Appuyez sur Entrée pour fermer'\n"
+        var script = "#!/usr/bin/env bash\n" + cmd + "\nstatus=$?\necho\nif [ $status -eq 0 ]; then echo '[done]'; else echo \"[error, code $status]\"; fi\nread -p 'Press Enter to close'\n"
         var scriptB64 = root.toBase64(script)
         shellExecProc.command = ["bash", "-c",
             "mkdir -p ~/.cache/quickshell && echo " + scriptB64 + " | base64 -d > ~/.cache/quickshell/spotlight_shell_run.sh && chmod +x ~/.cache/quickshell/spotlight_shell_run.sh && " +
@@ -788,7 +814,7 @@ Scope {
                 source: "../../../../components/VideoWallpaper.qml"
                 onLoaded: {
                     item.source = Qt.binding(function() { return ShellConfig.options.wallpaper.videoPath })
-                    item.paused = Qt.binding(function() { return GameMode.enabled })
+                    item.paused = Qt.binding(function() { return GameMode.enabled || PowerSaver.lowPower })
                 }
             }
 
@@ -897,7 +923,7 @@ Scope {
                 property var    fileAnswers:    []
                 property var    clipAnswers:    []
 
-                readonly property bool gridMode: selectedAction === "files" && searchField.text === ""
+                readonly property bool gridMode: (selectedAction === "applications" || selectedAction === "files") && searchField.text === ""
                 readonly property bool wallpaperMode: win.answers.length > 0 && win.answers[0].isWallpaper === true
 
                 onAnswersChanged: {
@@ -945,6 +971,20 @@ Scope {
                         : []
                     if (apps.length > 0) sections.push({ title: "Applications", items: apps })
 
+                    // Omarchy menu entries (all of a category when its name is typed)
+                    var words = tl.split(/\s+/).filter(function(w) { return w !== "" })
+                    var catExact = OmarchyMenu.categories.some(function(c) { return c.label.toLowerCase() === tl.trim() })
+                    var omHits = OmarchyMenu.entries.filter(function(e) {
+                        for (var wi = 0; wi < words.length; wi++) if (e.search.indexOf(words[wi]) === -1) return false
+                        return words.length > 0
+                    }).slice(0, catExact ? 200 : 6)
+                    if (omHits.length > 0) {
+                        sections.push({ title: "Omarchy", items: omHits.map(function(e) {
+                            return { name: e.label, description: "Omarchy › " + e.crumb, icon: "preferences-system",
+                                     execute: function() { OmarchyMenu.run(e) } }
+                        }) })
+                    }
+
                     var setHits = root.matchSettings(tl)
                     if (setHits.length > 0) {
                         var setItems = []
@@ -956,7 +996,7 @@ Scope {
                     if (filePaths.length > 0) {
                         var fileEntries = []
                         for (var fi = 0; fi < filePaths.length; fi++) fileEntries.push(win.makeFileEntry(filePaths[fi]))
-                        sections.push({ title: "Fichiers", items: fileEntries })
+                        sections.push({ title: "Files", items: fileEntries })
                     }
 
                     var sys = ShellConfig.options.spotlight.sources.actions
@@ -976,14 +1016,14 @@ Scope {
                     if (/[0-9]/.test(t) && /^[0-9+\-*/^%!().,\s]*$/.test(mathStripped)) {
                         var calcRes = Calc.evaluate(t)
                         if (calcRes.ok) {
-                            sections.push({ title: "Calculatrice", items: [{ title: calcRes.display, description: "Entrée pour copier", icon: "accessories-calculator", isCalc: true, value: calcRes.display }] })
+                            sections.push({ title: "Calculator", items: [{ title: calcRes.display, description: "Enter to copy", icon: "accessories-calculator", isCalc: true, value: calcRes.display }] })
                         } else {
-                            sections.push({ title: "Calculatrice", items: [{ title: calcRes.error, description: "Expression invalide", icon: "dialog-error", isCalcError: true }] })
+                            sections.push({ title: "Calculator", items: [{ title: calcRes.error, description: "Invalid expression", icon: "dialog-error", isCalcError: true }] })
                         }
                     }
 
                     if (ShellConfig.options.spotlight.sources.webSearch) {
-                        sections.push({ title: "Web", items: [{ title: "Rechercher '" + t + "'", description: "Recherche", icon: "internet-web-browser", isWeb: true, query: t }] })
+                        sections.push({ title: "Web", items: [{ title: "Search '" + t + "'", description: "Search", icon: "internet-web-browser", isWeb: true, query: t }] })
                     }
 
                     return sections
@@ -1003,9 +1043,9 @@ Scope {
                             if (expr !== "") {
                                 var calcRes2 = Calc.evaluate(expr)
                                 if (calcRes2.ok) {
-                                    out.push({ title: calcRes2.display, description: "Calculatrice (Entrée pour copier)", icon: "accessories-calculator", isCalc: true, value: calcRes2.display })
+                                    out.push({ title: calcRes2.display, description: "Calculator (Enter to copy)", icon: "accessories-calculator", isCalc: true, value: calcRes2.display })
                                 } else {
-                                    out.push({ title: calcRes2.error, description: "Expression invalide", icon: "dialog-error", isCalcError: true })
+                                    out.push({ title: calcRes2.error, description: "Invalid expression", icon: "dialog-error", isCalcError: true })
                                 }
                             }
                         }
@@ -1014,7 +1054,7 @@ Scope {
                             if (searchRest !== null) {
                                 var q = searchRest.trim()
                                 if (q !== "") {
-                                    out.push({ title: "Rechercher '" + q + "'", description: "Recherche", icon: "internet-web-browser", isWeb: true, query: q })
+                                    out.push({ title: "Search '" + q + "'", description: "Search", icon: "internet-web-browser", isWeb: true, query: q })
                                 }
                             }
                             else {
@@ -1035,7 +1075,7 @@ Scope {
                                         for (var ei = 0; ei < edata.length && out.length < 40; ei++) {
                                             var erow = edata[ei]
                                             if (eq === "" || erow[1].indexOf(eq) !== -1 || erow[2].indexOf(eq) !== -1) {
-                                                out.push({ title: erow[1], description: "Emoji · Entrée pour copier", isEmoji: true, value: erow[0], emojiUrl: root.emojiCdnUrl(erow[0]) })
+                                                out.push({ title: erow[1], description: "Emoji · Enter to copy", isEmoji: true, value: erow[0], emojiUrl: root.emojiCdnUrl(erow[0]) })
                                             }
                                         }
                                     }
@@ -1044,7 +1084,7 @@ Scope {
                                         if (shellRest !== null) {
                                             var scmd = shellRest.trim()
                                             if (scmd !== "") {
-                                                out.push({ title: scmd, description: "Commande shell · Entrée pour exécuter dans un terminal", icon: "utilities-terminal", isShellCmd: true, value: scmd })
+                                                out.push({ title: scmd, description: "Shell command · Enter to run in a terminal", icon: "utilities-terminal", isShellCmd: true, value: scmd })
                                             }
                                         }
                                         else {
@@ -1052,15 +1092,15 @@ Scope {
                                             if (todoRest !== null) {
                                                 var task = todoRest.trim()
                                                 if (task !== "") {
-                                                    out.push({ title: "Ajouter : '" + task + "'", description: "Entrée pour enregistrer", icon: "notch/plus-circle.svg", isTodoAdd: true, value: task })
+                                                    out.push({ title: "Add: '" + task + "'", description: "Enter to save", icon: "notch/plus-circle.svg", isTodoAdd: true, value: task })
                                                 } else if (root.todos.length === 0) {
-                                                    out.push({ title: "Aucune tâche", description: "Tape du texte après >todo pour en ajouter", icon: "notch/list.svg", dummy: true, targetPrefix: ">todo " })
+                                                    out.push({ title: "No tasks", description: "Type text after >todo to add one", icon: "notch/list.svg", dummy: true, targetPrefix: ">todo " })
                                                 } else {
                                                     for (var ti = 0; ti < root.todos.length; ti++) {
                                                         var td = root.todos[ti]
                                                         out.push({
                                                             title: td.text,
-                                                            description: td.done ? "Terminé · Entrée pour supprimer" : "Entrée pour marquer comme terminé",
+                                                            description: td.done ? "Done · Enter to delete" : "Enter to mark as done",
                                                             icon: td.done ? "notch/check-circle.svg" : "notch/circle.svg",
                                                             isTodoItem: true,
                                                             todoId: td.id,
@@ -1072,12 +1112,12 @@ Scope {
                                             else {
                                                 var filter = sub.trim().toLowerCase()
                                                 if (filter === "") {
-                                                    out.push({ title: "Calculatrice",    description: "Prefix: >= ou >calc — pi, e, sin, sqrt, log, ^, !, %...", icon: "accessories-calculator", dummy: true, targetPrefix: ">calc " })
-                                                    out.push({ title: "Recherche", description: "Prefix: >? ou >search",  icon: "internet-web-browser",   dummy: true, targetPrefix: ">search " })
-                                                    out.push({ title: "Fonds d'écran",   description: "Prefix: >~ ou >wall",    icon: "image-x-generic",        dummy: true, targetPrefix: ">wall " })
-                                                    out.push({ title: "Emoji",           description: "Prefix: >: ou >emoji",   icon: "face-smile",             dummy: true, targetPrefix: ">emoji " })
-                                                    out.push({ title: "Commande shell",  description: "Prefix: >$ ou >sh",      icon: "utilities-terminal",     dummy: true, targetPrefix: ">sh " })
-                                                    out.push({ title: "Todo",            description: "Prefix: >+ ou >todo — vide pour voir la liste",    icon: "notch/check-circle.svg",               dummy: true, targetPrefix: ">todo " })
+                                                    out.push({ title: "Calculator",    description: "Prefix: >= or >calc — pi, e, sin, sqrt, log, ^, !, %...", icon: "accessories-calculator", dummy: true, targetPrefix: ">calc " })
+                                                    out.push({ title: "Search", description: "Prefix: >? or >search",  icon: "internet-web-browser",   dummy: true, targetPrefix: ">search " })
+                                                    out.push({ title: "Wallpapers",   description: "Prefix: >~ or >wall",    icon: "image-x-generic",        dummy: true, targetPrefix: ">wall " })
+                                                    out.push({ title: "Emoji",           description: "Prefix: >: or >emoji",   icon: "face-smile",             dummy: true, targetPrefix: ">emoji " })
+                                                    out.push({ title: "Shell command",  description: "Prefix: >$ or >sh",      icon: "utilities-terminal",     dummy: true, targetPrefix: ">sh " })
+                                                    out.push({ title: "Todo",            description: "Prefix: >+ or >todo — empty to see the list",    icon: "notch/check-circle.svg",               dummy: true, targetPrefix: ">todo " })
                                                 }
                                                 var sys2 = root.allActions.filter(function(a) {
                                                     if (filter === "") return true
@@ -1140,20 +1180,20 @@ Scope {
                     if (searchField.text === "" || win.answers.length === 0) return ""
                     var a = win.answers[win.currentIdx] || win.answers[0]
                     if (!a || a.dummy) return ""
-                    if (typeof a.execute === "function") return "Ouvrir"
-                    if (a.isWallpaper) return "Appliquer"
-                    if (a.isCalc) return "Copier"
-                    if (a.isWeb) return "Rechercher"
-                    if (a.clipFile) return "Copier"
-                    if (a.clipImage) return "Copier"
-                    if (a.isEmoji) return "Copier"
-                    if (a.isShellCmd) return "Exécuter"
-                    if (a.isTodoAdd) return "Enregistrer"
-                    if (a.isTodoItem) return a.todoDone ? "Supprimer" : "Marquer fait"
-                    if (a.randomWallpaper) return "Changer"
-                    if (a.reindex) return "Actualiser"
-                    if (a.cmd) return "Exécuter"
-                    if (a.path) return "Ouvrir"
+                    if (typeof a.execute === "function") return "Open"
+                    if (a.isWallpaper) return "Apply"
+                    if (a.isCalc) return "Copy"
+                    if (a.isWeb) return "Search"
+                    if (a.clipFile) return "Copy"
+                    if (a.clipImage) return "Copy"
+                    if (a.isEmoji) return "Copy"
+                    if (a.isShellCmd) return "Run"
+                    if (a.isTodoAdd) return "Save"
+                    if (a.isTodoItem) return a.todoDone ? "Delete" : "Mark done"
+                    if (a.randomWallpaper) return "Change"
+                    if (a.reindex) return "Refresh"
+                    if (a.cmd) return "Run"
+                    if (a.path) return "Open"
                     return ""
                 }
 
@@ -1169,6 +1209,11 @@ Scope {
                         }
                     }
                     for (var j = 0; j < root.settingsPages.length; j++) out.push(root.wrapSetting(root.settingsPages[j], "Settings"))
+                    // Omarchy's own menu, one row per category; picking one lists its entries
+                    for (var c = 0; c < OmarchyMenu.categories.length; c++) {
+                        var oc = OmarchyMenu.categories[c]
+                        out.push({ title: oc.label, description: "Omarchy", icon: "preferences-system", dummy: true, targetPrefix: oc.label + " ", _section: "Omarchy" })
+                    }
                     return out
                 }
 
@@ -1221,6 +1266,12 @@ Scope {
                     win.currentIdx  = 0
                 }
 
+                function showSplit() {
+                    selectedAction = ""
+                    hoveredAction  = ""
+                    actionsShown   = true
+                }
+
                 function clickAction(action) {
                     if (action === "applications" && !ShellConfig.options.spotlight.sources.applications) return
                     if (action === "files" && !ShellConfig.options.spotlight.sources.files) return
@@ -1265,6 +1316,14 @@ Scope {
                     showAnim.start()
                 }
 
+                // clipboard history loads asynchronously; refresh the open list when it arrives
+                Connections {
+                    target: root
+                    function onClipHistoryChanged() {
+                        if (win.selectedAction === "clipboard") win.refreshClipboard(searchField.text)
+                    }
+                }
+
                 function refreshClipboard(query) {
                     var q = query.toLowerCase()
                     var out = []
@@ -1273,11 +1332,11 @@ Scope {
                         if (e.type === "image") {
                             if (!ShellConfig.options.spotlight.clipboard.enableImage) continue
                             if (q !== "") continue
-                            out.push({ name: "Image copiée", title: "Image copiée", description: "Presse-papier · Image", clipImage: e.ref })
+                            out.push({ name: "Copied image", title: "Copied image", description: "Clipboard · Image", clipImage: e.ref })
                         } else {
                             if (!ShellConfig.options.spotlight.clipboard.enableText) continue
                             if (q !== "" && e.preview.toLowerCase().indexOf(q) === -1) continue
-                            out.push({ name: e.preview, title: e.preview, description: "Presse-papier · Texte", icon: "edit-paste", clipFile: e.ref })
+                            out.push({ name: e.preview, title: e.preview, description: "Clipboard · Text", icon: "edit-paste", clipFile: e.ref })
                         }
                     }
                     win.clipAnswers = out
@@ -1303,7 +1362,7 @@ Scope {
                         var err = shellCaptureErr.text
                         var combined = out
                         if (err.trim() !== "") combined += (combined.trim() !== "" ? "\n\n--- erreurs ---\n" : "") + err
-                        if (combined.trim() === "") combined = "(aucune sortie)"
+                        if (combined.trim() === "") combined = "(no output)"
                         win.shellOutput = combined
                         win.showingShellOutput = true
                     }
@@ -1315,7 +1374,8 @@ Scope {
                     if (LauncherState.pendingAction !== "") {
                         var pa = LauncherState.pendingAction
                         LauncherState.pendingAction = ""
-                        win.clickAction(pa)
+                        if (pa === "__split") win.showSplit()
+                        else win.clickAction(pa)
                     }
                 }
 
@@ -1350,6 +1410,9 @@ Scope {
                     anchors.top:              parent.top
                     anchors.topMargin:        200
                     anchors.horizontalCenter: parent.horizontalCenter
+                    // shift left when the clipboard preview sits beside it, keeping the pair centred
+                    anchors.horizontalCenterOffset: clipPreview.shown ? -(clipPreview.width + 14) / 2 : 0
+                    Behavior on anchors.horizontalCenterOffset { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                     width: (win.gridMode || win.showingShellOutput) ? 680 : (win.actionsShown ? 340 : 540)
                     Behavior on width { NumberAnimation { duration: ShellMotion.split(1.5); easing.type: Easing.InOutCubic } }
                     implicitHeight: panelCol.implicitHeight + 8
@@ -1359,11 +1422,8 @@ Scope {
                         anchors.fill: parent
                         hoverEnabled: true
                         onClicked:    mouse.accepted = true
-                        onPositionChanged: {
-                            if (win.selectedAction !== "") return
-                            win.actionsShown  = true
-                            win.hoveredAction = ""
-                        }
+                        // The split view (quick-mode buttons) opens only from Super+Alt+Space,
+                        // never from the mouse pointer.
 
                         ColumnLayout {
                             id:              panelCol
@@ -1415,9 +1475,9 @@ Scope {
                                         if (win.hoveredAction === "" && win.selectedAction === "") return "Search apps, settings, files…"
                                         var act = win.hoveredAction !== "" ? win.hoveredAction : win.selectedAction
                                         if (act === "applications") return "Applications"
-                                        if (act === "files")        return "Fichiers"
+                                        if (act === "files")        return "Files"
                                         if (act === "actions")      return "Actions"
-                                        if (act === "clipboard")    return "Presse-papier"
+                                        if (act === "clipboard")    return "Clipboard"
                                         return "Spotlight Search"
                                     }
                                 }
@@ -1638,7 +1698,7 @@ Scope {
                                             Text {
                                                 id: copyLabel
                                                 anchors.centerIn: parent
-                                                text: "Copier"
+                                                text: "Copy"
                                                 color: Theme.ink(parent, false)
                                                 opacity: 0.75
                                                 font.pixelSize: 11
@@ -1658,7 +1718,7 @@ Scope {
                                             Text {
                                                 id: closeLabel
                                                 anchors.centerIn: parent
-                                                text: "Fermer (Échap)"
+                                                text: "Close (Esc)"
                                                 color: Theme.ink(parent, false)
                                                 opacity: 0.75
                                                 font.pixelSize: 11
@@ -1700,6 +1760,128 @@ Scope {
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+
+                // ---- Back to split view (outside, top-left) ------------------------
+                BoxGlass {
+                    id: backBtn
+                    readonly property bool shown: ["applications", "files", "actions", "clipboard"].indexOf(win.selectedAction) !== -1 && !win.closing
+                    z: 2
+                    anchors.right: bgPanel.left
+                    anchors.rightMargin: 12
+                    anchors.top: bgPanel.top
+                    anchors.topMargin: 10
+                    width: 44; height: 44
+                    radius: 22
+                    transparent: true
+                    highlightEnabled: false
+                    visible: opacity > 0.01
+                    opacity: shown ? bgPanel.opacity : 0
+                    scale: backArea.pressed ? 0.92 : (backArea.containsMouse ? 1.06 : 1)
+                    Behavior on opacity { NumberAnimation { duration: 140 } }
+                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+                    CFVI {
+                        anchors.centerIn: parent
+                        size: 18
+                        icon: "chevron-left-bold.svg"
+                        color: "#ffffff"
+                    }
+                    MouseArea {
+                        id: backArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            searchField.text = ""
+                            win.showSplit()
+                            searchField.forceActiveFocus()
+                        }
+                    }
+                }
+
+                // ---- Clipboard preview (right of the launcher) -------------------
+                BoxGlass {
+                    id: clipPreview
+                    readonly property var item: win.answers.length > 0 ? (win.answers[win.currentIdx] || null) : null
+                    readonly property bool isImage: !!(item && item.clipImage)
+                    readonly property bool isText: !!(item && item.clipFile)
+                    readonly property bool shown: win.selectedAction === "clipboard" && (isImage || isText) && !win.closing
+                    z: 1
+                    anchors.top: bgPanel.top
+                    anchors.left: bgPanel.right
+                    anchors.leftMargin: 14
+                    width: 380
+                    height: Math.max(bgPanel.height, 320)
+                    radius: 30; transparent: true; highlightEnabled: false
+                    visible: opacity > 0.01
+                    opacity: shown ? bgPanel.opacity : 0
+                    Behavior on opacity { NumberAnimation { duration: 140 } }
+
+                    FileView {
+                        id: clipText
+                        path: clipPreview.isText ? clipPreview.item.clipFile : ""
+                        blockLoading: false
+                    }
+
+                    CFText {
+                        id: previewTitle
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.topMargin: 18
+                        anchors.leftMargin: 20
+                        text: clipPreview.isImage ? "Image" : "Text"
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                        color: "#b3ffffff"
+                    }
+
+                    Image {
+                        anchors.top: previewTitle.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.margins: 18
+                        visible: clipPreview.isImage
+                        source: clipPreview.isImage ? "file://" + clipPreview.item.clipImage : ""
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        smooth: true
+                        mipmap: true
+                        cache: false
+                    }
+
+                    ScrollView {
+                        id: textScroll
+                        anchors.top: previewTitle.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.topMargin: 10
+                        anchors.leftMargin: 20
+                        anchors.rightMargin: 10
+                        anchors.bottomMargin: 18
+                        visible: clipPreview.isText
+                        clip: true
+                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                        ScrollBar.vertical.policy: ScrollBar.AsNeeded
+
+                        TextArea {
+                            width: textScroll.availableWidth
+                            readOnly: true
+                            selectByMouse: true
+                            wrapMode: TextEdit.Wrap
+                            textFormat: TextEdit.PlainText
+                            text: clipPreview.isText ? clipText.text() : ""
+                            color: "#ffffff"
+                            selectionColor: "#5584c1ff"
+                            font.family: "SF Pro Text"
+                            font.pixelSize: 13
+                            background: null
+                            padding: 0
+                            rightPadding: 10
                         }
                     }
                 }

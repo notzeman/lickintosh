@@ -94,6 +94,8 @@ Singleton {
 
     readonly property alias popupModel: _popupModel
     property int  dismissGen:   0
+    // Super+, : hide the top banner only (it stays in the notification center)
+    signal dismissOneRequested()
     property bool centerOpened: false
 
     onDndEnabledChanged: {

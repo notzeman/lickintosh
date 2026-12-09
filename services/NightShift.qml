@@ -28,7 +28,7 @@ Singleton {
     function _restore() {
         if (!ShellConfig.ready) return
         root.temperature = ShellConfig.options.session.nightTemperature
-        root.enabled = ShellConfig.options.session.nightShift
+        root.enabled = ShellConfig.options.session.nightShiftAutostart || ShellConfig.options.session.nightShift
     }
 
     onEnabledChanged: {

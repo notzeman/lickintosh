@@ -266,8 +266,8 @@ ContentPage {
 
             CFText {
                 text: AiConfig.keyringAvailable
-                          ? "Stockée dans le trousseau système (secret-tool)."
-                          : "Trousseau système indisponible — clé stockée en clair dans le fichier de config."
+                          ? "Stored in the system keyring (secret-tool)."
+                          : "System keyring unavailable — key stored in plain text in the config file."
                 font.pixelSize: 11
                 gray: true
                 Layout.fillWidth: true
@@ -600,10 +600,10 @@ ContentPage {
         Repeater {
             model: [
                 { cmd: "/model set <nom>", desc: I18n.tr("Changer de modèle") },
-                { cmd: "/provider set <id> [key <clé>]", desc: I18n.tr("Changer de fournisseur, avec clé optionnelle") },
-                { cmd: "/key set <provider> <clé>", desc: I18n.tr("Définir une clé API") },
+                { cmd: "/provider set <id> [key <key>]", desc: I18n.tr("Changer de fournisseur, avec clé optionnelle") },
+                { cmd: "/key set <provider> <key>", desc: I18n.tr("Définir une clé API") },
                 { cmd: "/key remove <provider>", desc: I18n.tr("Supprimer une clé API") },
-                { cmd: "/add <id> <endpoint> <format> <modèle>", desc: I18n.tr("Ajouter un fournisseur personnalisé") },
+                { cmd: "/add <id> <endpoint> <format> <model>", desc: I18n.tr("Ajouter un fournisseur personnalisé") },
                 { cmd: "/chat list | load <id> | new | delete <id> | clear", desc: I18n.tr("Gérer les conversations sauvegardées") },
                 { cmd: "/clear", desc: I18n.tr("Effacer la conversation en cours") },
                 { cmd: "/help", desc: I18n.tr("Afficher la liste des commandes") }

@@ -92,13 +92,13 @@ Singleton {
                     const kk = devices[j].bluetoothAddress || devices[j].address || devices[j].name
                     if (kk === key) { dev = devices[j]; break }
                 }
-                root._pushUrgent("bluetooth", dev ? dev.name : "Bluetooth", "Connecté", dev ? BluetoothState.deviceIcon(dev) : "", 3500)
+                root._pushUrgent("bluetooth", dev ? dev.name : "Bluetooth", "Connected", dev ? BluetoothState.deviceIcon(dev) : "", 3500)
             }
         }
         root._btKnownConnected = nowConnected
     }
 
-    Timer { interval: 1500; running: !GameMode.enabled; repeat: true; onTriggered: root._checkBluetoothTransitions() }
+    Timer { interval: 1500; running: !GameMode.enabled && !PowerSaver.lowPower; repeat: true; onTriggered: root._checkBluetoothTransitions() }
 
     property bool focusActive: false
 

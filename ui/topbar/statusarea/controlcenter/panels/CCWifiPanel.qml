@@ -11,6 +11,23 @@ Item {
 
     signal closeRequested()
 
+    // results and the share window don't outlive the panel
+    function _forget() {
+        SpeedTest.reset()
+    }
+    onVisibleChanged: if (!visible) root._forget()
+    Component.onDestruction: { root._forget(); if (root._netWatching) NetInfo.watch(false) }
+
+    readonly property bool _netShown: root.visible && root.opacity > 0 && root.width > 0
+    property bool _netWatching: false
+    on_NetShownChanged: {
+        if (root._netShown !== root._netWatching) { root._netWatching = root._netShown; NetInfo.watch(root._netShown) }
+    }
+    Component.onCompleted: if (root._netShown) { root._netWatching = true; NetInfo.watch(true) }
+
+    readonly property color _latencyColor: NetInfo.latencyMs < 0 ? "#8e8e93"
+        : NetInfo.latencyMs < 60 ? "#30d158" : NetInfo.latencyMs < 150 ? "#ffd60a" : "#ff453a"
+
     readonly property int rowHeight:       44
     readonly property int iconSize:        20
     readonly property int maxScrollHeight: 360
@@ -100,11 +117,101 @@ Item {
             }
 
             CFSwitch {
+                id: _wifiSwitch
                 anchors.right:          parent.right
                 anchors.rightMargin:    15
                 anchors.verticalCenter: parent.verticalCenter
                 checked: NetworkManager.wifiEnabled
                 onCheckedChanged: NetworkManager.enableWifi(checked)
+            }
+
+            // Speed test (Cloudflare) — click to run, results show below
+            Rectangle {
+                id: _speedBtn
+                anchors.right:          _wifiSwitch.left
+                anchors.rightMargin:    12
+                anchors.verticalCenter: parent.verticalCenter
+                width: 32; height: 32; radius: 16
+                color: SpeedTest.running ? Qt.rgba(1, 1, 1, 0.28)
+                     : _speedArea.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.1)
+                CFVI {
+                    anchors.centerIn: parent
+                    size: 18
+                    icon: "notch/gauge.svg"
+                    color: "#fff"
+                }
+                MouseArea {
+                    id: _speedArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: SpeedTest.running ? SpeedTest.cancel() : SpeedTest.start()
+                }
+            }
+
+            // Share Wi-Fi as a QR code
+            Rectangle {
+                anchors.right:          _speedBtn.left
+                anchors.rightMargin:    8
+                anchors.verticalCenter: parent.verticalCenter
+                width: 32; height: 32; radius: 16
+                color: _qrArea.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.1)
+                CFVI {
+                    anchors.centerIn: parent
+                    size: 17
+                    icon: "notch/qr.svg"
+                    color: "#fff"
+                }
+                MouseArea {
+                    id: _qrArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: WifiShare.open()
+                }
+            }
+        }
+
+        Item {
+            Layout.fillWidth: true
+            visible: SpeedTest.running || SpeedTest.hasResult || SpeedTest.error !== ""
+            height: visible ? 34 : 0
+
+            Row {
+                anchors.left: parent.left
+                anchors.leftMargin: 20
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 16
+
+                CFText {
+                    visible: SpeedTest.error !== ""
+                    text: SpeedTest.error
+                    font.pixelSize: 12
+                    color: "#ff9f0a"
+                }
+                CFText {
+                    visible: SpeedTest.error === ""
+                    textFormat: Text.PlainText
+                    text: "Ping " + (SpeedTest.pingMs >= 0 ? Math.round(SpeedTest.pingMs) + " ms" : (SpeedTest.phase === "ping" ? "…" : "–"))
+                    font.pixelSize: 12
+                    color: "#d0d0d0"
+                }
+                CFText {
+                    visible: SpeedTest.error === ""
+                    textFormat: Text.PlainText
+                    text: "↓ " + (SpeedTest.downMbps >= 0 ? SpeedTest.fmt(SpeedTest.downMbps) : (SpeedTest.phase === "download" ? "testing…" : "–"))
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                    color: "#fff"
+                }
+                CFText {
+                    visible: SpeedTest.error === ""
+                    textFormat: Text.PlainText
+                    text: "↑ " + (SpeedTest.upMbps >= 0 ? SpeedTest.fmt(SpeedTest.upMbps) : (SpeedTest.phase === "upload" ? "testing…" : "–"))
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                    color: "#fff"
+                }
             }
         }
 
@@ -149,6 +256,100 @@ Item {
                             : I18n.tr("Connected via USB tethering")
                         font.pixelSize: 11
                         gray: true
+                    }
+                }
+            }
+        }
+
+
+        // ---- connection details (glass card) ----------------------------
+        BoxGlass {
+            id: _netCard
+            Layout.fillWidth: true
+            Layout.leftMargin: 16
+            Layout.rightMargin: 16
+            Layout.topMargin: 6
+            Layout.bottomMargin: 4
+            visible: NetInfo.online
+            implicitHeight: _netCardCol.implicitHeight + 24
+            radius: 14
+            color: Qt.rgba(1, 1, 1, 0.06)
+            light: "#33ffffff"
+            rimStrength: 0.9
+
+            Column {
+                id: _netCardCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: 12
+                spacing: 10
+
+                // latency: the number you check most
+                Item {
+                    width: parent.width
+                    height: 22
+                    CFText {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Latency"
+                        font.pixelSize: 12
+                        gray: true
+                    }
+                    Row {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 7
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 8; height: 8; radius: 4
+                            color: root._latencyColor
+                        }
+                        CFText {
+                            textFormat: Text.PlainText
+                            text: NetInfo.latencyMs < 0 ? "Measuring…" : Math.round(NetInfo.latencyMs) + " ms"
+                            font.pixelSize: 15
+                            font.weight: Font.DemiBold
+                            font.features: { "tnum": 1 }
+                        }
+                    }
+                }
+
+                Rectangle { width: parent.width; height: 1; color: "#14ffffff" }
+
+                // address details, two columns
+                Grid {
+                    width: parent.width
+                    columns: 2
+                    columnSpacing: 12
+                    rowSpacing: 10
+
+                    Repeater {
+                        model: [
+                            { label: "IP address", value: NetInfo.ip },
+                            { label: "Gateway",    value: NetInfo.gateway },
+                            { label: "DNS",        value: NetInfo.dns },
+                            { label: "Adapter",    value: NetInfo.device }
+                        ]
+                        delegate: Column {
+                            id: _detail
+                            required property var modelData
+                            width: (_netCardCol.width - 12) / 2
+                            spacing: 2
+                            CFText {
+                                text: _detail.modelData.label
+                                font.pixelSize: 11
+                                gray: true
+                            }
+                            CFText {
+                                width: parent.width
+                                textFormat: Text.PlainText
+                                text: _detail.modelData.value !== "" ? _detail.modelData.value : "–"
+                                font.pixelSize: 13
+                                font.features: { "tnum": 1 }
+                                elide: Text.ElideRight
+                            }
+                        }
                     }
                 }
             }

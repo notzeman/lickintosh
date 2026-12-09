@@ -71,7 +71,7 @@ Singleton {
     }
 
     Timer {
-        interval: 1000
+        interval: PowerSaver.lowPower ? 5000 : 1000
         running: true
         repeat: true
         triggeredOnStart: true

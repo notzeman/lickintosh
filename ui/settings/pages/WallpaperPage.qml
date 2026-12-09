@@ -485,8 +485,8 @@ ContentPage {
 
         CFText {
             text: root.userList.length === 0
-                ? "Aucune image dans " + root.userDir + " — le dossier se règle dans Réglages > Spotlight."
-                : "Dossier : " + root.userDir
+                ? "No images in " + root.userDir + " — set the folder in Settings > Spotlight."
+                : "Folder: " + root.userDir
             font.pixelSize: 12
             gray: true
             Layout.fillWidth: true

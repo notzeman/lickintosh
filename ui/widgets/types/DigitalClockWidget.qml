@@ -36,7 +36,7 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: root.u * (root.isSmall ? 50 : 76)
 
-            text: root.loc.toString(clock.date, "HH:mm")
+            text: root.loc.toString(clock.date, "h:mm")
             color: root.look ? root.look.primary : "white"
             opacity: 0.96
 

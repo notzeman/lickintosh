@@ -455,7 +455,7 @@ ContentPage {
         CFText {
             Layout.fillWidth: true
             visible: Theme.compositorBlur && ShellConfig.options.appearance.blurStatus.length > 0
-            text: ShellConfig.options.appearance.blurStatus === "ok" ? "Hyprland a accepté le préréglage et les règles de couches." : "Hyprland a répondu : " + ShellConfig.options.appearance.blurStatus
+            text: ShellConfig.options.appearance.blurStatus === "ok" ? "Hyprland accepted the preset and layer rules." : "Hyprland replied: " + ShellConfig.options.appearance.blurStatus
             font.pixelSize: 12
             color: ShellConfig.options.appearance.blurStatus === "ok" ? Theme.textSecondary : "#ff453a"
             wrapMode: Text.WordWrap
@@ -529,7 +529,7 @@ ContentPage {
     }
 
     ContentSection {
-        title: Theme.blurPresetData ? "Réglages " + Theme.blurPresetData.name : ""
+        title: Theme.blurPresetData ? "Settings " + Theme.blurPresetData.name : ""
         visible: Theme.variantSpecList.length > 0
 
         Repeater {

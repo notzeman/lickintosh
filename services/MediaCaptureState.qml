@@ -61,7 +61,7 @@ Singleton {
 
     Timer {
         interval: 2000
-        running: !GameMode.enabled
+        running: !GameMode.enabled && !PowerSaver.lowPower
         repeat: true
         triggeredOnStart: true
         onTriggered: if (!_dump.running) _dump.running = true

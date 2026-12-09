@@ -12,7 +12,18 @@ Row {
 
     property var workspaces: []
     property int focused: 1
-    property int workspaceCount: 5
+    // 5 by default; grows to the highest workspace that has windows or is
+    // focused (6, 7, … up to 10 for Super+0), and shrinks back when it empties.
+    readonly property int minCount: 5
+    readonly property int maxCount: 10
+    readonly property int workspaceCount: {
+        var hi = Math.max(root.minCount, root.focused)
+        for (var i = 0; i < root.workspaces.length; i++) {
+            var w = root.workspaces[i]
+            if (w.id > 0 && w.windows > 0) hi = Math.max(hi, w.id)
+        }
+        return Math.min(root.maxCount, hi)
+    }
 
     Process {
         id: _workspaces

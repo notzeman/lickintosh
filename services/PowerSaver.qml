@@ -20,6 +20,23 @@ Singleton {
                                      || root.platformProfile === "quiet"
                                      || ShellConfig.powerProfile === "power-saver"
 
+    // Hyprland: no blur, shadows or animations while in low power; restored by
+    // reloading the config when leaving it (unless Game Mode wants them off).
+    Process {
+        id: _hyprLow
+        command: ["hyprctl", "eval", "hl.config({ animations = { enabled = false }, decoration = { shadow = { enabled = false }, blur = { enabled = false } } })"]
+    }
+    Process {
+        id: _hyprRestore
+        command: ["hyprctl", "reload"]
+    }
+    property bool _applied: false
+    onLowPowerChanged: root._apply()
+    function _apply() {
+        if (root.lowPower && !root._applied) { root._applied = true; _hyprLow.running = true }
+        else if (!root.lowPower && root._applied) { root._applied = false; if (!GameMode.enabled) _hyprRestore.running = true }
+    }
+
     Process {
         id: readProfile
         command: ["cat", "/sys/firmware/acpi/platform_profile"]

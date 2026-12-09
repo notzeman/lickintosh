@@ -62,10 +62,10 @@ Singleton {
         for (var i = 0; i < messages.length; i++) {
             if (messages[i].role === "user") {
                 var t = messages[i].content.trim().replace(/\s+/g, " ")
-                return t.length > 48 ? t.substring(0, 48) + "…" : (t || "Sans titre")
+                return t.length > 48 ? t.substring(0, 48) + "…" : (t || "Untitled")
             }
         }
-        return "Nouvelle conversation"
+        return "New conversation"
     }
 
     function _toBase64(str) {

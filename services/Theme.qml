@@ -16,22 +16,22 @@ Singleton {
     property string lastError: ""
 
     readonly property var blurGeneral: [
-        { key: "size", label: "Taille du flou", type: "int", min: 1, max: 50, def: 8 },
+        { key: "size", label: "Blur size", type: "int", min: 1, max: 50, def: 8 },
         { key: "passes", label: "Passes", type: "int", min: 1, max: 10, def: 3 },
         { key: "noise", label: "Bruit", type: "float", min: 0, max: 1, def: 0.0117 },
-        { key: "brightness", label: "Luminosité", type: "float", min: 0, max: 2, def: 1.0 },
+        { key: "brightness", label: "Brightness", type: "float", min: 0, max: 2, def: 1.0 },
         { key: "contrast", label: "Contraste", type: "float", min: 0, max: 2, def: 0.8916 },
         { key: "vibrancy", label: "Vibrance", type: "float", min: 0, max: 1, def: 0.1696 },
-        { key: "vibrancy_darkness", label: "Vibrance des zones sombres", type: "float", min: 0, max: 1, def: 0.0 },
+        { key: "vibrancy_darkness", label: "Dark area vibrancy", type: "float", min: 0, max: 1, def: 0.0 },
         { key: "xray", label: "Flou xray", type: "bool", def: false },
-        { key: "new_optimizations", label: "Optimisations du flou", type: "bool", def: true },
-        { key: "popups", label: "Flou des menus contextuels", type: "bool", def: false }
+        { key: "new_optimizations", label: "Blur optimisations", type: "bool", def: true },
+        { key: "popups", label: "Blur context menus", type: "bool", def: false }
     ]
 
     readonly property var glassSpecs: [
-        { key: "glass.refraction", label: "Réfraction", type: "float", min: 0, max: 20, def: 20.0 },
-        { key: "glass.roughness", label: "Rugosité", type: "float", min: 0, max: 1, def: 1.0 },
-        { key: "glass.size", label: "Taille du motif", type: "float", min: 4, max: 512, def: 40.0 }
+        { key: "glass.refraction", label: "Refraction", type: "float", min: 0, max: 20, def: 20.0 },
+        { key: "glass.roughness", label: "Roughness", type: "float", min: 0, max: 1, def: 1.0 },
+        { key: "glass.size", label: "Pattern size", type: "float", min: 4, max: 512, def: 40.0 }
     ]
 
     readonly property var variantTable: ({
@@ -39,21 +39,21 @@ Singleton {
         frost: [],
         prism: root.glassSpecs,
         haze: [
-            { key: "haze.intensity", label: "Intensité du voile", type: "float", min: 0, max: 1, def: 0.35 },
+            { key: "haze.intensity", label: "Haze intensity", type: "float", min: 0, max: 1, def: 0.35 },
             { key: "haze.iridescence", label: "Iridescence", type: "float", min: 0, max: 1, def: 0.7 }
         ],
         aurora: [
-            { key: "aurora.intensity", label: "Intensité de l'aurore", type: "float", min: 0, max: 1, def: 0.35 },
+            { key: "aurora.intensity", label: "Aurora intensity", type: "float", min: 0, max: 1, def: 0.35 },
             { key: "aurora.speed", label: "Vitesse", type: "float", min: 0, max: 10, def: 1.0 }
         ].concat(root.glassSpecs)
     })
 
     readonly property var blurPresets: [
-        { id: "kawase", name: "Flou classique", description: "Kawase, le flou par défaut de Hyprland.", variant: "kawase", overrides: ({}) },
-        { id: "haze",   name: "Brume",          description: "Flou diffus à reflets nacrés.",            variant: "haze",   overrides: ({}) },
-        { id: "frost",  name: "Givre",          description: "Flou en cristaux de glace.",               variant: "frost",  overrides: ({}) },
-        { id: "prism",  name: "Prisme",         description: "Réfraction en facettes triangulaires.",    variant: "prism",  overrides: ({}) },
-        { id: "aurora", name: "Aurore",         description: "Voiles de lumière animés.",                variant: "aurora", overrides: ({}) }
+        { id: "kawase", name: "Flou classique", description: "Kawase, Hyprland's default blur.", variant: "kawase", overrides: ({}) },
+        { id: "haze",   name: "Brume",          description: "Soft blur with pearly highlights.",            variant: "haze",   overrides: ({}) },
+        { id: "frost",  name: "Givre",          description: "Ice-crystal blur.",               variant: "frost",  overrides: ({}) },
+        { id: "prism",  name: "Prisme",         description: "Triangular faceted refraction.",    variant: "prism",  overrides: ({}) },
+        { id: "aurora", name: "Aurore",         description: "Animated veils of light.",                variant: "aurora", overrides: ({}) }
     ]
 
     function presetById(id) {
@@ -80,7 +80,8 @@ Singleton {
     readonly property var blurPresetData: root.presetById(root.blurPreset)
     readonly property bool compositorBlur: root.blurPreset !== ""
     readonly property bool gameMode: GameMode.enabled
-    readonly property bool plainSurfaces: root.compositorBlur || root.gameMode
+    readonly property bool lowPower: PowerSaver.lowPower
+    readonly property bool plainSurfaces: root.compositorBlur || root.gameMode || root.lowPower
     readonly property real blurWindowOpacity: Math.max(0.3, Math.min(1.0, ShellConfig.options.appearance.blurWindowOpacity))
     readonly property real blurWindowOpacityInactive: Math.max(0.3, Math.min(1.0, ShellConfig.options.appearance.blurWindowOpacityInactive))
     readonly property var blurParams: ShellConfig.options.appearance.blurParams
@@ -88,26 +89,26 @@ Singleton {
     readonly property color blurSurface: root.isLight ? Qt.rgba(1, 1, 1, ShellConfig.options.appearance.blurSurfaceAlpha) : Qt.rgba(0, 0, 0, ShellConfig.options.appearance.blurSurfaceAlpha)
 
     readonly property var elementSpecs: [
-        { key: "refractionWidth",     label: "Réfraction",              min: 0, max: 60,  def: 18 },
+        { key: "refractionWidth",     label: "Refraction",              min: 0, max: 60,  def: 18 },
         { key: "magnifyGlassStrength", label: "Grossissement",          min: 0, max: 0.5, def: 0.1 },
         { key: "rgbDriftStrength",    label: "Dispersion chromatique",  min: 0, max: 30,  def: 12 },
-        { key: "highlightWidth",      label: "Largeur du reflet",       min: 0, max: 12,  def: 3.5 },
-        { key: "highlightStrength",   label: "Intensité du reflet",     min: 0, max: 1,   def: 0.1 },
+        { key: "highlightWidth",      label: "Highlight width",       min: 0, max: 12,  def: 3.5 },
+        { key: "highlightStrength",   label: "Highlight strength",     min: 0, max: 1,   def: 0.1 },
         { key: "saturation",          label: "Saturation",              min: 0, max: 2.5, def: 1.33 },
-        { key: "materialOpacity",     label: "Opacité du matériau",     min: 0, max: 1,   def: 1 },
-        { key: "centerOpacity",       label: "Opacité du centre",       min: 0, max: 1,   def: 0.98 },
-        { key: "blurRadius",          label: "Rayon de flou",           min: 0, max: 8,   def: 1 },
-        { key: "tintAlpha",           label: "Teinte du verre",         min: 0, max: 0.9, def: -1 },
-        { key: "surfaceAlpha",        label: "Opacité en flou Hyprland", min: 0, max: 1,  def: -1 }
+        { key: "materialOpacity",     label: "Material opacity",     min: 0, max: 1,   def: 1 },
+        { key: "centerOpacity",       label: "Centre opacity",       min: 0, max: 1,   def: 0.98 },
+        { key: "blurRadius",          label: "Blur radius",           min: 0, max: 8,   def: 1 },
+        { key: "tintAlpha",           label: "Glass tint",         min: 0, max: 0.9, def: -1 },
+        { key: "surfaceAlpha",        label: "Opacity with Hyprland blur", min: 0, max: 1,  def: -1 }
     ]
 
     readonly property var glassElements: [
         { id: "*",           name: "Tous" },
         { id: "spotlight",   name: "Spotlight" },
-        { id: "cc",          name: "Centre de contrôle" },
+        { id: "cc",          name: "Control Center" },
         { id: "notifcenter", name: "Notifications" },
-        { id: "notifpopup",  name: "Bannières" },
-        { id: "osd",         name: "OSD et alertes" },
+        { id: "notifpopup",  name: "Banners" },
+        { id: "osd",         name: "OSD and alerts" },
         { id: "ai",          name: "Assistant IA" },
         { id: "menus",       name: "Menus" },
         { id: "power",       name: "Alimentation" }
@@ -165,6 +166,7 @@ Singleton {
     }
 
     function surfaceFor(element) {
+        if (root.lowPower) return "#000000"      // pitch black, nothing to blend or blur
         var a = root.gameMode ? 0.55 : root.glassValue(element, "surfaceAlpha")
         return root.isLight ? Qt.rgba(1, 1, 1, a) : Qt.rgba(0, 0, 0, a)
     }

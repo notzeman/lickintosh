@@ -11,7 +11,7 @@ Singleton {
         { name: "SF Pro Italique",  family: "SF Pro Display", italic: true,  spacing: 0 },
         { name: "SF Mono",          family: "SF Mono",        italic: false, spacing: 0 },
         { name: "Serif",            family: "serif",          italic: false, spacing: 0 },
-        { name: "Arrondi espacé",   family: "SF Pro Rounded", italic: false, spacing: 6 }
+        { name: "Spaced rounding",   family: "SF Pro Rounded", italic: false, spacing: 6 }
     ]
 
     function styleAt(i) {

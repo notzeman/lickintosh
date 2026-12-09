@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import QtQuick.VectorImage
 import Quickshell
+import Quickshell.Services.Pipewire
 import qs.components
 import qs.services
 
@@ -16,6 +17,15 @@ Item {
     readonly property string themeDir: Quickshell.env("HOME") + "/.icons/MacTahoe/"
 
     readonly property bool themedGlyph: root.kind === "gamemode"
+
+    // natural width of what's shown, so the island can size itself to fit
+    readonly property real contentWidth: root.hasKind
+        ? kindRow.implicitWidth + 20
+        : idleNet.implicitWidth + 24
+
+    // muted microphone indicator
+    PwObjectTracker { objects: Pipewire.defaultAudioSource ? [Pipewire.defaultAudioSource] : [] }
+    readonly property bool micMuted: !!(Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio && Pipewire.defaultAudioSource.audio.muted)
 
     function _icon(k) {
         switch (k) {
@@ -42,7 +52,7 @@ Item {
             case "bluetooth":      return NotchState.topUrgent ? NotchState.topUrgent.title : I18n.tr("Bluetooth")
             case "gamemode":       return "Game Mode"
             case "focus":          return "Focus"
-            case "capture-camera": return "Caméra active"
+            case "capture-camera": return "Camera in use"
             case "capture-mic":    return "Micro actif"
             default:               return ""
         }
@@ -53,6 +63,21 @@ Item {
         anchors.centerIn: parent
         spacing: 8
         visible: !root.hasKind
+
+        CFVI {
+            visible: root.micMuted
+            anchors.verticalCenter: parent.verticalCenter
+            size: 12
+            icon: "notch/mic-off.svg"
+            color: "#ffffff"
+        }
+        CFVI {
+            visible: KeepAwake.enabled
+            anchors.verticalCenter: parent.verticalCenter
+            size: 12
+            icon: "notch/coffee.svg"
+            color: "#ffffff"
+        }
 
         Text {
             textFormat: Text.PlainText
@@ -75,11 +100,31 @@ Item {
     }
 
     RowLayout {
+        id: kindRow
         anchors.fill: parent
         anchors.leftMargin: 10
         anchors.rightMargin: 10
         spacing: 8
         visible: root.hasKind
+
+        CFVI {
+            visible: root.micMuted
+            Layout.alignment: Qt.AlignVCenter
+            Layout.preferredWidth: 12
+            Layout.preferredHeight: 12
+            size: 12
+            icon: "notch/mic-off.svg"
+            color: "#ffffff"
+        }
+        CFVI {
+            visible: KeepAwake.enabled
+            Layout.alignment: Qt.AlignVCenter
+            Layout.preferredWidth: 12
+            Layout.preferredHeight: 12
+            size: 12
+            icon: "notch/coffee.svg"
+            color: "#ffffff"
+        }
 
         Rectangle {
             visible: root.kind === "media"
@@ -171,7 +216,7 @@ Item {
                     color: "#FFFFFF"
 
                     SequentialAnimation on height {
-                        running: wave.visible
+                        running: wave.visible && !PowerSaver.lowPower
                         loops: Animation.Infinite
                         NumberAnimation { to: 14; duration: bar.modelData; easing.type: Easing.InOutSine }
                         NumberAnimation { to: 4; duration: bar.modelData; easing.type: Easing.InOutSine }

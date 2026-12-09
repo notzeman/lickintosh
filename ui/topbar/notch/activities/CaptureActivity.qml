@@ -16,7 +16,7 @@ Item {
             Rectangle { Layout.preferredWidth: 10; Layout.preferredHeight: 10; radius: 5; color: "#4ADE80" }
             Text {
                 Layout.fillWidth: true
-                text: "Caméra : " + MediaCaptureState.cameraApps.join(", ")
+                text: "Camera: " + MediaCaptureState.cameraApps.join(", ")
                 color: "#FFFFFF"
                 font.pixelSize: 12
                 font.family: "SF Pro Text"

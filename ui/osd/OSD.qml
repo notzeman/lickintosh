@@ -87,7 +87,12 @@ Scope {
         }
     }
 
+    // Volume changes open the Sound panel (shell.qml) instead of this OSD.
+    signal volumeRequested()
+
     function _showVolume() {
+        root.volumeRequested()
+        return
         var sink = Pipewire.defaultAudioSink
         var desc = sink && sink.properties ? sink.properties["node.description"] || "" : ""
         var muted = sink && sink.audio ? sink.audio.muted : false
@@ -106,7 +111,7 @@ Scope {
         if (!root._brtReady || root.blocked || root.batteryShowing) return
         _currentType  = "brightness"
         _currentValue = root.brtValue
-        _currentLabel = "Luminosité"
+        _currentLabel = "Brightness"
         _currentFill  = Theme.accent
         _currentIconL = "sun-small.svg"
         _currentIconH = "sun-huge.svg"
@@ -118,7 +123,7 @@ Scope {
         if (!root._kbdReady || root.blocked || root.batteryShowing) return
         _currentType  = "kbdbrt"
         _currentValue = root.kbdBrtValue
-        _currentLabel = "Luminosité clavier"
+        _currentLabel = "Keyboard brightness"
         _currentFill  = "#FFD60A"
         _currentIconL = "brightness/display-brightness-off-symbolic.svg"
         _currentIconH = "brightness/display-brightness-symbolic.svg"

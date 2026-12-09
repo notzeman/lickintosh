@@ -41,9 +41,10 @@ ListView {
     implicitHeight: contentHeight
     boundsBehavior: Flickable.StopAtBounds
 
-    model: ScriptModel {
-        values: (root.searchText === "" && !root.showWhenEmpty) ? [] : root.answers
-    }
+    // Plain array model: the list is rebuilt cleanly whenever the results
+    // change. (A diffing model could leave a stale copy of a row drawn on top
+    // of its replacement when the home list was recomputed while open.)
+    model: (root.searchText === "" && !root.showWhenEmpty) ? [] : root.answers
 
     delegate: Column {
         id:       row
@@ -74,10 +75,11 @@ ListView {
                 Quickshell.execDetached(["xdg-open", "https://search.brave.com/search?q=" + encodeURIComponent(row.modelData.query)])
                 root.itemClicked(row.modelData)
             } else if (row.modelData.clipImage) {
-                Quickshell.execDetached(["bash", "-c", "wl-copy --type image/png < '" + row.modelData.clipImage + "'"])
+                // copy, then paste into the window that gets focus back (Ctrl+V, or Ctrl+Shift+V in terminals)
+                Quickshell.execDetached(["bash", "-c", "wl-copy --type image/png < '" + row.modelData.clipImage + "'; sleep 0.35; c=$(hyprctl activewindow -j | jq -r .class); case \"$c\" in *ghostty*|*kitty*|*Alacritty*|*alacritty*|*foot*|*wezterm*|*konsole*|*terminal*) wtype -M ctrl -M shift v -m shift -m ctrl ;; *) wtype -M ctrl v -m ctrl ;; esac"])
                 root.itemClicked(row.modelData)
             } else if (row.modelData.clipFile) {
-                Quickshell.execDetached(["bash", "-c", "wl-copy < '" + row.modelData.clipFile + "'"])
+                Quickshell.execDetached(["bash", "-c", "wl-copy < '" + row.modelData.clipFile + "'; sleep 0.35; c=$(hyprctl activewindow -j | jq -r .class); case \"$c\" in *ghostty*|*kitty*|*Alacritty*|*alacritty*|*foot*|*wezterm*|*konsole*|*terminal*) wtype -M ctrl -M shift v -m shift -m ctrl ;; *) wtype -M ctrl v -m ctrl ;; esac"])
                 root.itemClicked(row.modelData)
             } else if (row.modelData.isEmoji) {
                 Quickshell.execDetached(["sh", "-c", "printf '%s' " + root.shQuote(row.modelData.value) + " | wl-copy"])
@@ -223,9 +225,9 @@ ListView {
             anchors.rightMargin:  12
             text: {
                 if (row.isApp) return "Application"
-                if (row.modelData.isWallpaper) return "Fond d'écran"
-                if (row.modelData.isCalc) return "Calculatrice"
-                if (row.modelData.isWeb) return "Recherche"
+                if (row.modelData.isWallpaper) return "Wallpaper"
+                if (row.modelData.isCalc) return "Calculator"
+                if (row.modelData.isWeb) return "Search"
                 return I18n.tr(row.modelData.description || "")
             }
             color:          "#80ffffff"

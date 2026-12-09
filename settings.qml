@@ -5,6 +5,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
 import qs.components.glass
 import qs.components
 import qs.services
@@ -20,6 +22,12 @@ FloatingWindow {
     implicitHeight: 620
     minimumSize: Qt.size(860, 560)
     color: "transparent"
+
+    // frosted glass: same compositor blur Ghostty uses (ext-background-effect)
+    BackgroundEffect.blurRegion: Region { item: _windowCard; radius: 10 }
+
+    // liquid glass (same as the launcher) for the sidebar and the content cards
+    ToplevelBackdrop { id: _settingsBackdrop; element: "spotlight" }
 
     Connections {
         target: Quickshell
@@ -52,26 +60,26 @@ FloatingWindow {
             items: [
                 { name: "Wi-Fi",     icon: "wifi/wifi.svg",              component: "WifiPage",      implemented: true },
                 { name: "Bluetooth", icon: "bluetooth/bluetooth.svg",    component: "BluetoothPage", implemented: true },
-                { name: "Batterie",  icon: "settings/battery.svg",       component: "BatteryPage",   implemented: true }
+                { name: "Battery",  icon: "settings/battery.svg",       component: "BatteryPage",   implemented: true }
             ]
         },
         {
             title: I18n.tr("Système"),
             items: [
-                { name: "Général",                  icon: "settings/general.svg",       component: "GeneralPage", implemented: true },
+                { name: "General",                  icon: "settings/general.svg",       component: "GeneralPage", implemented: true },
                 { name: "Apparence",                 icon: "settings/appearance.svg",    component: "AppearancePage", implemented: true },
                 { name: "IA",                         icon: "ai.svg",                     component: "AiSettingsPage", implemented: true },
                 { name: "Control Center",             icon: "control-center.svg",         component: "ControlCenterPage", implemented: true },
                 { name: "Top Bar",                    icon: "settings/menu bar.svg",      component: "TopBarPage", implemented: true },
                 { name: "Moniteurs",                  icon: "settings/display.svg",       component: "MonitorsPage", implemented: true },
                 { name: "Spotlight",                  icon: "settings/spotlight.svg",     component: "SpotlightPage", implemented: true },
-                { name: "Fond d'écran",               icon: "settings/wallpaper.svg",     component: "WallpaperPage", implemented: true }
+                { name: "Wallpaper",               icon: "settings/wallpaper.svg",     component: "WallpaperPage", implemented: true }
             ]
         },
         {
             title: "",
             items: [
-                { name: "Écran de verrouillage", icon: "settings/lockscreen.svg",    component: "LockScreenPage", implemented: true }
+                { name: "Lock Screen", icon: "settings/lockscreen.svg",    component: "LockScreenPage", implemented: true }
             ]
         }
     ]
@@ -128,7 +136,7 @@ FloatingWindow {
     Rectangle {
         id: _windowCard
         anchors.fill: parent
-        color: Theme.window
+        color: Qt.rgba(Theme.window.r, Theme.window.g, Theme.window.b, 0.6)
         clip: true
 
         RowLayout {
@@ -142,25 +150,23 @@ FloatingWindow {
                 Layout.bottomMargin: 12
                 Layout.leftMargin: 12
 
-                Rectangle {
-                    id: _sidebarShadow
-                    anchors.fill: _sidebarRoot
-                    anchors.margins: -6
-                    radius: _sidebarRoot.radius + 6
-                    color: Theme.shadow
-                }
 
-                Rectangle {
+                Item {
                     id: _sidebarRoot
                     width: 240
                     anchors.left: parent.left
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    radius: 18
-                    color: Theme.panel
-                    border.color: Theme.panelRim
-                    border.width: 1
+                    property real radius: 18
                     clip: true
+
+                    // liquid glass sidebar, like the launcher panel
+                    BoxGlass {
+                        anchors.fill: parent
+                        radius: 18
+                        transparent: true
+                        highlightEnabled: false
+                    }
 
                 property string searchQuery: ""
 
@@ -558,7 +564,26 @@ FloatingWindow {
     Component { id: _accountComp; AccountPage {} }
     Component { id: _wifiComp;   WifiPage {} }
     Component { id: _btComp;     BluetoothPage {} }
-    Component { id: _battComp;   BatteryPage {} }
+    // Loaded by URL so a missing QtGraphs (qt6-graphs) only breaks this page,
+    // not the whole Settings window.
+    Component {
+        id: _battComp
+        Item {
+            Loader {
+                id: _battLoader
+                anchors.fill: parent
+                source: Qt.resolvedUrl("ui/settings/pages/BatteryPage.qml")
+            }
+            Text {
+                anchors.centerIn: parent
+                visible: _battLoader.status === Loader.Error
+                text: "Battery page needs the qt6-graphs package:\nsudo pacman -S qt6-graphs"
+                horizontalAlignment: Text.AlignHCenter
+                color: "#b3ffffff"
+                font.pixelSize: 13
+            }
+        }
+    }
     Component { id: _topbarComp; TopBarPage {} }
     Component { id: _generalComp; GeneralPage {} }
     Component { id: _aiComp; AiSettingsPage {} }

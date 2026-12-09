@@ -8,47 +8,47 @@ Singleton {
     readonly property var tools: [
         {
             name: "run",
-            description: "Exécute une commande shell sur le système de l'utilisateur. L'utilisateur doit approuver avant exécution.",
+            description: "Runs a shell command on the user's system. The user must approve before it runs.",
             parameters: {
                 type: "object",
                 properties: {
-                    command: { type: "string", description: "La commande shell à exécuter" }
+                    command: { type: "string", description: "The shell command to run" }
                 },
                 required: ["command"]
             }
         },
         {
             name: "read",
-            description: "Lit le contenu d'un fichier sur le système de l'utilisateur. L'utilisateur doit approuver avant lecture.",
+            description: "Reads a file on the user's system. The user must approve before it is read.",
             parameters: {
                 type: "object",
                 properties: {
-                    path: { type: "string", description: "Chemin absolu du fichier à lire" }
+                    path: { type: "string", description: "Absolute path of the file to read" }
                 },
                 required: ["path"]
             }
         },
         {
             name: "write",
-            description: "Écrit un fichier ENTIER, l'écrase s'il existe déjà. L'utilisateur doit approuver avant écriture.",
+            description: "Writes a WHOLE file, overwriting it if it exists. The user must approve before it is written.",
             parameters: {
                 type: "object",
                 properties: {
-                    path:    { type: "string", description: "Chemin absolu du fichier à écrire" },
-                    content: { type: "string", description: "Contenu complet à écrire dans le fichier" }
+                    path:    { type: "string", description: "Absolute path of the file to write" },
+                    content: { type: "string", description: "Full content to write to the file" }
                 },
                 required: ["path", "content"]
             }
         },
         {
             name: "edit",
-            description: "Modifie une partie d'un fichier existant en remplaçant un texte exact par un autre. Le texte à remplacer doit correspondre EXACTEMENT (espaces, indentation) au contenu actuel du fichier, sinon l'édition échoue. L'utilisateur doit approuver avant modification.",
+            description: "Edits part of an existing file by replacing an exact text with another. The text to replace must match the current file content EXACTLY (spaces, indentation), or the edit fails. The user must approve before the change.",
             parameters: {
                 type: "object",
                 properties: {
-                    path:     { type: "string", description: "Chemin absolu du fichier à modifier" },
-                    old_text: { type: "string", description: "Texte exact actuel à remplacer" },
-                    new_text: { type: "string", description: "Texte de remplacement" }
+                    path:     { type: "string", description: "Absolute path of the file to edit" },
+                    old_text: { type: "string", description: "Exact current text to replace" },
+                    new_text: { type: "string", description: "Replacement text" }
                 },
                 required: ["path", "old_text", "new_text"]
             }

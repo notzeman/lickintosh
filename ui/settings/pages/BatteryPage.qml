@@ -11,6 +11,9 @@ ContentPage {
 
     property string historyRange: "24h"
 
+    Component.onCompleted: ShellConfig.energySampling = true
+    Component.onDestruction: ShellConfig.energySampling = false
+
     readonly property var _currentLevelHistory: root.historyRange === "24h"
                                                  ? BatteryHistoryState.last24h
                                                  : BatteryHistoryState.last10days

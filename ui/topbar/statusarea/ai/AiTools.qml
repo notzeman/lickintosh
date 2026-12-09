@@ -31,38 +31,38 @@ Item {
                 var root_ = criticalRoots[i]
                 var esc = root_.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
                 var re = new RegExp("(^|\\s)" + esc + "\\/?(\\*|\\s|$)")
-                if (re.test(c)) return "suppression récursive forcée dans " + root_
+                if (re.test(c)) return "forced recursive deletion in " + root_
             }
-            if (/(^|\s)~\/?(\s|$)/.test(c)) return "suppression récursive forcée du dossier personnel entier"
-            if (/(^|\s)\$home\/?(\s|$)/i.test(c)) return "suppression récursive forcée du dossier personnel entier"
+            if (/(^|\s)~\/?(\s|$)/.test(c)) return "forced recursive deletion of the whole home folder"
+            if (/(^|\s)\$home\/?(\s|$)/i.test(c)) return "forced recursive deletion of the whole home folder"
         }
 
         if (/:\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:/.test(c))
             return "fork bomb"
 
         if (/(^|\s)mkfs(\.\w+)?(\s|$)/i.test(c))
-            return "formatage de partition/disque"
+            return "formatting a partition/disk"
 
         if (/(^|\s)dd\b.*\bof=\/dev\/(sd|nvme|hd|vd)/i.test(c))
-            return "écriture brute sur un disque entier"
+            return "raw write to a whole disk"
 
         if (/>\s*\/dev\/(sd|nvme|hd|vd)[a-z0-9]*\b/i.test(c))
-            return "écriture directe sur un périphérique disque"
+            return "direct write to a disk device"
 
         if (/^(sudo\s+)?userdel\b/i.test(c))
-            return "suppression d'un compte utilisateur système"
+            return "deleting a system user account"
 
         if (/^(sudo\s+)?passwd\b/i.test(c))
-            return "modification d'un mot de passe système"
+            return "changing a system password"
 
         if (/\bchmod\s+(-[a-z]*r[a-z]*\s+)?000\s+\/(\s|$)/i.test(c))
-            return "retrait de tous les droits sur la racine"
+            return "removing all permissions on the root"
         if (/\bchown\s+.*-r.*\s+\/(\s|$)/i.test(c))
-            return "changement de propriétaire récursif sur la racine"
+            return "recursive ownership change on the root"
         if (/>\s*\/etc\/(passwd|shadow|sudoers)\b/i.test(c))
-            return "écrasement d'un fichier système sensible"
+            return "overwriting a sensitive system file"
         if (/\bwipefs\b/i.test(c))
-            return "effacement des signatures de systèmes de fichiers"
+            return "wiping filesystem signatures"
 
         return ""
     }
@@ -134,7 +134,7 @@ Item {
         var blocked = ["/etc/passwd", "/etc/shadow", "/etc/sudoers", "/boot"]
         for (var i = 0; i < blocked.length; i++) {
             if (path === blocked[i] || path.indexOf(blocked[i] + "/") === 0)
-                return "écriture dans un fichier/dossier système protégé (" + blocked[i] + ")"
+                return "writing to a protected system file/folder (" + blocked[i] + ")"
         }
         return ""
     }
@@ -169,7 +169,7 @@ Item {
         var item = root.current
         if (!item) return
         dequeue()
-        _emit("(action rejetée par l'utilisateur : " + _describe(item) + ")")
+        _emit("(action rejected by the user: " + _describe(item) + ")")
     }
 
     function _describe(item) {
@@ -200,7 +200,7 @@ Item {
             var err = proc.pendingErr.trim()
             proc.pendingErr = ""
             if (err !== "") result += (result !== "" ? "\n" : "") + "stderr: " + err
-            if (result === "") result = "(aucune sortie)"
+            if (result === "") result = "(no output)"
 
             if (root._editPath !== "") {
                 _applyEditFromRead(result)
@@ -284,7 +284,7 @@ Item {
     function _doWrite(path, content) {
         var b64 = root._toBase64(content)
         var cmd = "mkdir -p -- \"$(dirname " + _shellQuote(path) + ")\" && printf '%s' " + _shellQuote(b64) +
-        " | base64 -d > " + _shellQuote(path) + " && echo 'Fichier écrit : " + path + "'"
+        " | base64 -d > " + _shellQuote(path) + " && echo 'File written: " + path + "'"
         _run(cmd)
     }
 
@@ -296,7 +296,7 @@ Item {
 
         if (readResult.indexOf("stderr:") === 0 || readResult.indexOf("No such file") !== -1) {
             dequeue()
-            root._emit("Échec de lecture de " + path + " avant édition :\n" + readResult)
+            root._emit("Failed to read " + path + " before editing:\n" + readResult)
             return
         }
 
@@ -312,13 +312,13 @@ Item {
 
         if (applied === 0) {
             dequeue()
-            root._emit("Échec : aucun des blocs 'edit' ne correspond au contenu actuel de " + path + ". Fichier non modifié.")
+            root._emit("Failed: none of the 'edit' blocks match the current content of " + path + ". File not changed.")
             return
         }
 
         var b64  = root._toBase64(content)
-        var msg  = "Fichier modifié : " + path + " (" + applied + "/" + edits.length + " remplacement(s) appliqué(s))"
-        if (failedIdx.length > 0) msg += " — bloc(s) #" + failedIdx.join(", #") + " non trouvé(s), ignoré(s)"
+        var msg  = "File edited: " + path + " (" + applied + "/" + edits.length + " replacement(s) applied)"
+        if (failedIdx.length > 0) msg += " — bloc(s) #" + failedIdx.join(", #") + " not found, skipped"
 
         root.busy = true
         var writeCmd = "printf '%s' " + _shellQuote(b64) + " | base64 -d > " + _shellQuote(path) + " && echo " + _shellQuote(msg)

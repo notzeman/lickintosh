@@ -185,7 +185,7 @@ Singleton {
 
     Timer {
         interval: 2000
-        running: !GameMode.enabled
+        running: !GameMode.enabled && !PowerSaver.lowPower
         repeat: true
         triggeredOnStart: true
         onTriggered: {
@@ -199,7 +199,7 @@ Singleton {
 
     Timer {
         interval: 60000
-        running: !GameMode.enabled
+        running: !GameMode.enabled && !PowerSaver.lowPower
         repeat: true
         triggeredOnStart: true
         onTriggered: {

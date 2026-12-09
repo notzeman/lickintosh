@@ -15,7 +15,7 @@ Singleton {
 
     property real tempC: 0
     property real feelsLikeC: 0
-    property string description: ""
+    readonly property string description: root.available || root.weatherCode !== 0 ? root._conditionFor(root.weatherCode) : ""
     property int weatherCode: 0
     property int humidity: 0
     property real windSpeed: 0
@@ -87,7 +87,7 @@ Singleton {
                  + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day"
                  + "&hourly=temperature_2m,weather_code,is_day"
                  + "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset"
-                 + "&timezone=auto&forecast_days=7"
+                 + "&temperature_unit=celsius&wind_speed_unit=kmh&timezone=auto&forecast_days=7"
 
         _get(url, function(text) {
             var json
@@ -99,7 +99,6 @@ Singleton {
             root.humidity    = json.current.relative_humidity_2m
             root.windSpeed   = json.current.wind_speed_10m
             root.weatherCode = json.current.weather_code
-            root.description = root._conditionFor(json.current.weather_code)
             root.isDay       = json.current.is_day !== 0
 
             if (json.hourly && json.hourly.time) {
@@ -140,18 +139,18 @@ Singleton {
 
     function _conditionFor(code) {
         const conditions = {
-            0: "Ciel dégagé", 1: "Ciel dégagé", 2: "Partiellement nuageux", 3: "Couvert",
-            45: "Brouillard", 48: "Brouillard givrant",
-            51: "Bruine légère", 53: "Bruine", 55: "Bruine forte",
-            56: "Bruine verglaçante", 57: "Bruine verglaçante",
-            61: "Pluie légère", 63: "Pluie", 65: "Pluie forte",
-            66: "Pluie verglaçante", 67: "Pluie verglaçante forte",
-            71: "Neige légère", 73: "Neige", 75: "Neige forte", 77: "Neige en grains",
-            80: "Averses légères", 81: "Averses", 82: "Averses fortes",
-            85: "Averses de neige légères", 86: "Averses de neige fortes",
-            95: "Orage", 96: "Orage avec grêle", 99: "Orage avec grêle forte"
+            0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
+            45: "Fog", 48: "Freezing fog",
+            51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle",
+            56: "Freezing drizzle", 57: "Freezing drizzle",
+            61: "Light rain", 63: "Rain", 65: "Heavy rain",
+            66: "Freezing rain", 67: "Heavy freezing rain",
+            71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains",
+            80: "Light showers", 81: "Showers", 82: "Heavy showers",
+            85: "Light snow showers", 86: "Heavy snow showers",
+            95: "Thunderstorm", 96: "Thunderstorm with hail", 99: "Severe thunderstorm with hail"
         }
-        return conditions[code] || "Inconnu"
+        return conditions[code] || "Unknown"
     }
 
     Timer {

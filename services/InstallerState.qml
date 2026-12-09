@@ -40,13 +40,13 @@ Singleton {
     signal logChanged()
 
     readonly property var groups: [
-        { name: "Le shell", about: "Quickshell, le moteur qui fait tourner toute l'interface",
+        { name: "The shell", about: "Quickshell, the engine that runs the whole interface",
           pkgs: ["quickshell"] },
-        { name: "Images et liens", about: "Miniatures de fonds d'écran, images, liens et dossiers utilisateur",
+        { name: "Images and links", about: "Wallpaper thumbnails, images, links and user folders",
           pkgs: ["imagemagick", "curl", "jq", "xdg-utils", "xdg-user-dirs"] },
-        { name: "Captures et couleurs", about: "Captures d'écran, pipette à couleurs et presse-papiers",
+        { name: "Screenshots and colours", about: "Screenshots, colour picker and clipboard",
           pkgs: ["grim", "slurp", "hyprpicker", "wl-clipboard"] },
-        { name: "Contrôles système", about: "Son, luminosité, médias, Bluetooth, Wi-Fi, batterie et profils d'énergie",
+        { name: "System controls", about: "Sound, brightness, media, Bluetooth, Wi-Fi, battery and power profiles",
           pkgs: ["pipewire", "wireplumber", "brightnessctl", "playerctl", "networkmanager", "bluez", "upower", "power-profiles-daemon"] }
     ]
 
@@ -164,7 +164,7 @@ Singleton {
         "agent || { systemctl --user start hyprpolkitagent >/dev/null 2>&1; sleep 1; }; " +
         "agent || for b in /usr/lib/hyprpolkitagent/hyprpolkitagent /usr/libexec/hyprpolkitagent /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 /usr/libexec/polkit-gnome-authentication-agent-1 /usr/lib/polkit-kde-authentication-agent-1 /usr/lib/x86_64-linux-gnu/libexec/polkit-kde-authentication-agent-1; do " +
         "if [ -x \"$b\" ]; then setsid \"$b\" >/dev/null 2>&1 & sleep 2; break; fi; done; " +
-        "agent || { echo \"Aucun agent polkit actif : installe hyprpolkitagent ou lance ./setup.fish dans un terminal\"; echo \"[exit 1]\"; exit 1; }; "
+        "agent || { echo \"No polkit agent running: install hyprpolkitagent or run ./setup.fish in a terminal\"; echo \"[exit 1]\"; exit 1; }; "
 
     function installDeps() {
         if (!plan || missing === 0 || depsRunning) return
@@ -191,8 +191,8 @@ Singleton {
             root.busy = false
             var k = root.runKind
             if (k === "install" || k === "update" || k === "uninstall") {
-                root.onLine(code === 0 ? "✓ Terminé" : "! Terminé avec le code " + code)
-                root.notice = code === 0 ? (k === "uninstall" ? "Lickintosh a été entièrement supprimé." : "Terminé.") : "Une erreur est survenue : voir la sortie ci-dessous."
+                root.onLine(code === 0 ? "✓ Done" : "! Finished with code " + code)
+                root.notice = code === 0 ? (k === "uninstall" ? "Lickintosh has been completely removed." : "Done.") : "Something went wrong: see the output below."
                 stateWatch.reload()
                 if (k === "install" || k === "update") root.runPlan()
                 if (k === "update") root.readBranch()
