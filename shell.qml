@@ -14,7 +14,6 @@ import qs.ui.topbar.statusarea.controlcenter.panels
 import qs.ui.topbar.statusarea.notifcenter
 import qs.ui.topbar
 import qs.ui.topbar.statusarea.controlcenter
-import qs.ui.topbar.menubar.applemenu
 import qs.ui.topbar.statusarea.spotlight
 import qs.ui.osd
 import qs.ui.switcher
@@ -35,8 +34,6 @@ ShellRoot {
         function open(): void { appRoot.ccOpened = true }
         function close(): void { appRoot.ccOpened = false }
     }
-    property bool appleMenuOpened:   false
-    property bool aboutOpened:       false
     property bool spotlightOpened:   false
     property bool aiOpened:          false
     property bool notifCenterOpened: false
@@ -120,7 +117,6 @@ ShellRoot {
 
         function onChanged() {
             appRoot.ccOpened          = false
-            appRoot.appleMenuOpened   = false
             appRoot.spotlightOpened   = false
             appRoot.aiOpened          = false
             appRoot.notifCenterOpened = false
@@ -132,7 +128,7 @@ ShellRoot {
         }
     }
 
-    readonly property bool anySubmenuOpened: ccOpened || appleMenuOpened || aboutOpened ||
+    readonly property bool anySubmenuOpened: ccOpened ||
         spotlightOpened || aiOpened || notifCenterOpened || wifiOpened || bluetoothOpened ||
         batteryOpened || volumeOpened || NotchState.expanded
 
@@ -250,11 +246,9 @@ ShellRoot {
                         }
                     }
                 }
-                appleMenuOpened:  appRoot.appleMenuOpened
                 spotlightOpened:  appRoot.spotlightOpened
                 notifUnreadCount: NotifService.trackedCount
                 onToggleCC:           appRoot.ccOpened           = !appRoot.ccOpened
-                onToggleAppleMenu:    appRoot.appleMenuOpened    = !appRoot.appleMenuOpened
                 onToggleSpotlight:    appRoot.spotlightOpened    = !appRoot.spotlightOpened
                 onToggleAI:           appRoot.aiOpened           = !appRoot.aiOpened
                 onToggleNotifCenter:  appRoot.notifCenterOpened  = !appRoot.notifCenterOpened
@@ -268,13 +262,6 @@ ShellRoot {
         }
     }
 
-    AppleMenuWindow {
-        opened: appRoot.appleMenuOpened
-        onCloseRequested: appRoot.appleMenuOpened = false
-        onOpenAbout:      appRoot.aboutOpened     = true
-        onLockRequested:  lockScreen.lock()
-        onPowerRequested: function(action) { PowerState.request(action) }
-    }
     PowerConfirmWindow {
         action: PowerState.action
         onCancelled: PowerState.clear()
@@ -292,10 +279,6 @@ ShellRoot {
             if (cmd.length > 0)
                 Quickshell.execDetached(["sh", "-c", cmd])
         }
-    }
-    AboutWindow {
-        opened: appRoot.aboutOpened
-        onCloseRequested: appRoot.aboutOpened = false
     }
     ControlCenter {
         opened: appRoot.ccOpened

@@ -763,6 +763,33 @@ Scope {
                     }
 
                     Rectangle {
+                        id: settingsPill
+                        y: editPill.y
+                        anchors.right: editPill.left
+                        anchors.rightMargin: 8
+                        width: 28
+                        height: 28
+                        radius: 14
+                        color: "#40000000"
+                        border.width: 1
+                        border.color: "#30ffffff"
+                        visible: !ControlCatalog.layoutEditing
+
+                        CFVI {
+                            anchors.centerIn: parent
+                            width: 15
+                            height: 15
+                            icon: "notch/settings.svg"
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.closeThen(function() { SettingsLauncher.open("") })
+                        }
+                    }
+
+                    Rectangle {
                         id: addPill
                         y: editPill.y
                         anchors.left: editPill.right

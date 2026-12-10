@@ -6,7 +6,6 @@ import Quickshell.Services.Notifications
 import Quickshell
 import qs.services
 import qs.components.glass
-import qs.ui.topbar.menubar
 import qs.ui.topbar.notch
 import qs.ui.topbar.statusarea
 import qs.ui.topbar.statusarea.notifcenter
@@ -15,7 +14,6 @@ Rectangle {
     id: root
     readonly property bool themed: false
     signal toggleCC()
-    signal toggleAppleMenu()
     signal toggleSpotlight()
     signal toggleAI()
     signal toggleNotifCenter()
@@ -26,7 +24,6 @@ Rectangle {
 
     property var hostWindow: null
     property var notifServer: null
-    property bool appleMenuOpened:  false
     property bool spotlightOpened:  false
     property int  notifUnreadCount: 0
 
@@ -44,7 +41,7 @@ Rectangle {
     anchors.right: parent.right
 
 
-    readonly property real notchZoneLeft:  root.themeMargin + menuBarItem.width + workspaceItem.width + 12
+    readonly property real notchZoneLeft:  root.themeMargin + workspaceItem.width + 12
     readonly property real notchZoneRight: root.width - root.themeMargin - statusAreaItem.width
 
     readonly property bool notchEnabled: ShellConfig.options.topbar.notchVisible
@@ -75,23 +72,6 @@ Rectangle {
         opacity: NotchState.expanded ? 0 : 1
         enabled: !NotchState.expanded
         Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-        Item {
-            id: menuBarItem
-            Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
-            Layout.maximumWidth: root.width * 0.42
-            implicitWidth:  Math.min(menuBarContent.implicitWidth, Layout.maximumWidth)
-            implicitHeight: menuBarContent.implicitHeight
-            clip: true
-
-            MenuBar {
-                id: menuBarContent
-                anchors.fill: parent
-                appleActive: root.appleMenuOpened
-                showGlobalMenu: false
-                onAppleClicked: root.toggleAppleMenu()
-            }
-        }
 
         Item {
             id: workspaceItem
